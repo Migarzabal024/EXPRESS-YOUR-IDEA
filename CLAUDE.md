@@ -41,7 +41,7 @@ alcance en `docs/MVP-0.1.md`.
 
 ## Comandos
 
-- `npm install` (sin `package-lock.json`, a propósito: ver `.npmrc`), `npm run dev`, `npm test`,
+- `npm install` (con `package-lock.json` versionado y `ignore-scripts=true` en `.npmrc`, a propósito), `npm run dev`, `npm test`,
   `npm run typecheck`, `npm run build`, `npm run dist:win`.
 - Antes de cada commit: `npm test` y `npm run typecheck` sin errores.
 - Al terminar una etapa: actualizar la tabla de estado del `README.md` y
