@@ -57,12 +57,14 @@ jobs:
           done
 
       - name: Pruebas y verificación de tipos
+        shell: bash
         run: |
           npm test
           npm run typecheck
 
       - name: Armar instalador y versión portable
         working-directory: apps/desktop
+        shell: bash
         env:
           # Sin certificado de firma por ahora: no buscar uno.
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
