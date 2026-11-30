@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/02-proyectos.png" alt="Pantalla de proyectos de Express Your Idea" width="880" />
+  <img src="docs/images/09-espacio-de-trabajo.png" alt="Lienzo de Express Your Idea con notas, formas relacionadas por flechas, dibujo, imagen, audio y texto con formato" width="880" />
 </p>
 
 ---
@@ -31,13 +31,125 @@ Está pensada para que la use **cualquier persona**, sin conocimientos técnicos
 - Cada proyecto es **una carpeta** en tu computadora: se puede copiar, respaldar o llevar a otra PC.
 - Los errores se explican en lenguaje simple y con una acción concreta.
 
+**Ir a:** [Instalar](#instalar) · [Cómo usarla](#cómo-usarla) · [Funciones](#funciones-disponibles-hoy) · [Estado](#estado-del-proyecto) · [Desarrollar](#desarrollar)
+
+## Instalar
+
+**Requisitos:** Windows 10 u 11 de 64 bits y unos 400 MB libres. No hace falta internet,
+cuenta, base de datos ni ningún otro programa para *usar* la app.
+
+### Opción 1: con el instalador o la versión portable
+
+Si tienes el archivo de instalación (por ejemplo, publicado en la sección
+[**Releases**](https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases) de este repositorio
+o enviado por alguien del proyecto):
+
+- **Instalador** `ExpressYourIdea-Setup-<versión>.exe`
+  1. Haz doble clic en el archivo.
+  2. Si Windows muestra **«Windows protegió su PC»**, haz clic en **Más información** y luego en
+     **Ejecutar de todas formas**. El aviso aparece porque la app todavía no tiene firma digital.
+  3. Sigue los pasos del instalador. No pide contraseña de administrador.
+  4. Al terminar, la app se abre sola y queda un acceso directo en el escritorio y en el menú Inicio.
+- **Versión portable** `ExpressYourIdea-<versión>-Windows-portable.zip` (no se instala)
+  1. Clic derecho sobre el zip → **Extraer todo**.
+  2. Abre la carpeta **Express Your Idea** y haz doble clic en **Express Your Idea.exe**.
+  3. Opcional: clic derecho sobre el `.exe` → **Enviar a → Escritorio (crear acceso directo)**.
+
+### Opción 2: generar el instalador desde este repositorio
+
+Sirve para obtener siempre la última versión. Se hace una sola vez y no requiere saber programar:
+
+1. Instala **Node.js** versión 22 o superior desde [nodejs.org](https://nodejs.org) (botón *LTS*,
+   siguiente, siguiente, finalizar).
+2. Descarga este repositorio: botón verde **Code → Download ZIP** arriba en esta página, y
+   descomprímelo (clic derecho → **Extraer todo**).
+3. Abre la carpeta descomprimida, haz clic en la barra de direcciones del explorador, escribe
+   `cmd` y presiona **Enter**: se abre una ventana negra (la terminal) en esa carpeta.
+4. Escribe estos dos comandos, uno por vez, y espera a que cada uno termine:
+   ```bash
+   npm install
+   npm run dist:win
+   ```
+5. El instalador queda en `apps\desktop\release\<versión>\ExpressYourIdea-Setup-<versión>.exe`.
+   Instálalo como en la opción 1 y compártelo con quien quieras.
+
+> ¿Solo quieres probarla sin instalar? Después de `npm install`, ejecuta `npm run dev` y la app
+> se abre directamente (la primera vez descarga unos 100 MB).
+
+### Actualizar y desinstalar
+
+- **Actualizar:** instala la versión nueva encima de la anterior. Tus proyectos no se tocan.
+- **Desinstalar:** Configuración de Windows → **Aplicaciones** → Express Your Idea →
+  **Desinstalar**. Los proyectos **no se borran**: siguen en sus carpetas.
+
+## Cómo usarla
+
+### 1. Crea un proyecto
+
+En la pantalla principal haz clic en **Nuevo proyecto**. Elige un nombre, una descripción
+opcional, un **color** para reconocerlo y dónde guardarlo (por defecto
+`Documentos\Express Your Idea`). Cada proyecto es una carpeta propia en tu computadora.
+
+Para volver a un proyecto, haz clic en su ficha. Con **Ctrl + F** lo buscas por nombre o
+descripción, y puedes filtrar por color.
+
+### 2. Vuelca tus ideas en el lienzo
+
+Dentro del proyecto, elige una herramienta en la barra de arriba (o presiona su tecla):
+
+| Herramienta | Tecla | Cómo se usa |
+|---|---|---|
+| Seleccionar | V | Clic para elegir, arrastrar para mover, manijas de las esquinas para cambiar el tamaño, recuadro para elegir varios |
+| Mano | H | Arrastrar para moverte (también: mantener **Espacio** y arrastrar, o la rueda del mouse) |
+| Texto | T | Clic donde quieras escribir (o doble clic en un espacio vacío) |
+| Nota | N | Clic para pegar una nota adhesiva y escribir |
+| Rectángulo / Círculo | R / O | Arrastrar para dibujarlos; **doble clic** adentro para escribir |
+| Flecha | A | Arrastrar **de una idea a otra** para relacionarlas (la flecha las sigue al moverlas) |
+| Dibujo | P | Trazo a mano alzada con el mouse o un lápiz digital |
+| Resaltador | M | Marcas de color transparente encima de cualquier cosa |
+| Imagen | I | Elegir imágenes de tu computadora |
+| Audio | U | Elegir audios y reproducirlos con el botón ▶ |
+
+También puedes **arrastrar** imágenes y audios desde una carpeta al lienzo, o **pegarlos** con
+**Ctrl + V**.
+
+### 3. Dale formato y color
+
+- **Mientras escribes** aparece una barra con **negrita**, *cursiva*, subrayado y resaltado
+  (o **Ctrl + B**, **Ctrl + I**, **Ctrl + U**).
+- **Selecciona** cualquier elemento y cambia en el **panel derecho** el color de la nota, el
+  relleno y el borde de las figuras, el color y tamaño del texto, o el color y grosor de flechas
+  y trazos. Ahí también están **Al frente**, **Atrás**, **Duplicar** y **Eliminar**.
+- Antes de crear algo, la barra que aparece debajo de las herramientas te deja elegir su color.
+
+### 4. Ordena y navega
+
+| Acción | Cómo |
+|---|---|
+| Zoom | **Ctrl + rueda del mouse**, o los botones **−** / **+** de arriba |
+| Ver todo el lienzo | **Mayús + 1** o el botón ⛶ junto al zoom |
+| Deshacer / rehacer | **Ctrl + Z** / **Ctrl + Y** |
+| Duplicar / eliminar | **Ctrl + D** / **Supr** |
+| Copiar / pegar | **Ctrl + C** / **Ctrl + V** |
+| Buscar dentro del proyecto | **Ctrl + F** (clic en un resultado y el lienzo te lleva hasta él) |
+| Separar en espacios | **+** en «Espacios de trabajo», a la izquierda |
+
+### 5. Tu trabajo se guarda solo
+
+Arriba a la derecha verás **Guardado**. No hay que hacer nada: cada cambio se guarda en la
+carpeta del proyecto. Para llevar un proyecto a otra computadora, copia su carpeta completa
+(pendrive, OneDrive, Google Drive) y ábrela allá con **Abrir proyecto**.
+
+Más detalles, sin tecnicismos, en la [Guía de uso](GUIA-DE-USUARIO.md). Dentro de la app, el
+botón **?** muestra una ayuda rápida.
+
 ## Estado del proyecto
 
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 1. Fundamentos | Monorepo, Electron seguro, SQLite con migraciones, gestión de proyectos y espacios, búsqueda de proyectos (exacta y por color), buscador interno por proyecto, tema claro/oscuro, ayuda, instalador de Windows | ✅ Terminada |
-| 2. Lienzo | Lienzo infinito, selección, zoom, textos y notas con formato (negrita, cursiva, subrayado, resaltado), formas, deshacer/rehacer | ⏭ Siguiente |
-| 3. Contenido visual | Imágenes, dibujo libre, resaltador, conectores, guías inteligentes, panel de recursos | Planificada |
+| 2. Lienzo | Lienzo infinito con zoom y desplazamiento, selección, mover y redimensionar, textos y notas con formato (negrita, cursiva, subrayado, resaltado), rectángulos y círculos con texto, deshacer/rehacer, guardado automático | ✅ Terminada |
+| 3. Contenido visual | ✅ Imágenes, audio con reproductor, dibujo libre, resaltador, flechas que relacionan elementos, colores, panel de recursos. Pendiente: rotación y guías inteligentes | En curso |
 | 4. Organización | Páginas, marcos y contenedores, grupos, panel de capas, panel de propiedades | Planificada |
 | 5. Persistencia, audio y exportación | Guardado automático, copias de respaldo, audio, exportar a PDF e imagen, formato portable `.eyi` | Planificada |
 | 6. Versión web | La misma app en el navegador, para que otras personas la usen o la descarguen | Planificada |
@@ -88,11 +200,37 @@ clave **dentro de ese proyecto**.
   <img src="docs/images/13-buscador-interno-resultado.png" alt="Buscador interno de un proyecto" width="880" />
 </p>
 
+### Lienzo
+
+Un lienzo sin límites donde cada herramienta de la barra superior funciona:
+
+| Herramienta | Qué hace |
+|---|---|
+| **Seleccionar** (V) | Elegir, mover, redimensionar con manijas, seleccionar varios con un recuadro |
+| **Mano** (H) | Moverse por el lienzo (también Espacio + arrastrar o la rueda del mouse) |
+| **Texto** (T) | Escribir en cualquier lugar, con negrita, cursiva, subrayado y resaltado |
+| **Nota** (N) | Notas adhesivas de 8 colores |
+| **Rectángulo y círculo** (R, O) | Figuras con relleno y borde de color y **texto adentro** |
+| **Flecha** (A) | Arrastrar de una idea a otra para **relacionarlas**: la flecha las sigue al moverlas. En el vacío, una flecha suelta |
+| **Dibujo** (P) | Trazo a mano alzada con mouse o lápiz digital, en colores y 3 grosores |
+| **Resaltador** (M) | Marcas transparentes encima de cualquier cosa |
+| **Imagen** (I) | Insertar imágenes (también arrastrando desde una carpeta o pegando con Ctrl+V) |
+| **Audio** (U) | Insertar audios y **reproducirlos** dentro del lienzo, con barra para adelantar |
+
+Además: colores y estilo en el panel de propiedades, traer al frente o enviar atrás, duplicar,
+copiar y pegar, deshacer y rehacer (Ctrl+Z / Ctrl+Y), zoom con Ctrl + rueda y «ver todo», y
+**guardado automático** medio segundo después de cada cambio. Al hacer clic en un resultado del
+buscador interno, el lienzo se centra en ese elemento.
+
+| Texto con formato | Colores y propiedades | Audio reproduciéndose |
+|---|---|---|
+| ![Texto con negrita y resaltado](docs/images/15-texto-con-formato.png) | ![Cambiar el color de una nota](docs/images/16-colores-y-propiedades.png) | ![Reproductor de audio en el lienzo](docs/images/17-audio.png) |
+
 ### Espacio de trabajo
 
-Cuatro sectores, como define el MVP: **barra lateral** (espacios, lienzo, recursos y buscador),
-**barra superior** (herramientas, deshacer/rehacer, zoom, guardado), **lienzo central** y
-**panel de propiedades**. Las herramientas del lienzo se activan en la Etapa 2.
+Cuatro sectores, como define el MVP: **barra lateral** (buscador, espacios, tipo de lienzo y
+recursos), **barra superior** (herramientas, deshacer/rehacer, zoom, estado de guardado),
+**lienzo central** y **panel de propiedades** de lo seleccionado.
 
 | Tema claro | Tema oscuro |
 |---|---|
@@ -105,16 +243,6 @@ Cuatro sectores, como define el MVP: **barra lateral** (espacios, lienzo, recurs
 - **Mensajes de error comprensibles** y registro técnico aparte (`%APPDATA%\Express Your Idea\logs\main.log`).
 
 Más capturas en [`docs/images`](docs/images).
-
-## Instalar (para usar la app)
-
-1. Descarga `ExpressYourIdea-Setup-<versión>.exe`.
-2. Haz doble clic y sigue los pasos. Si Windows muestra **«Windows protegió su PC»**, elige
-   **Más información → Ejecutar de todas formas** (aparece porque el instalador todavía no tiene
-   firma digital).
-3. Listo: la app se abre sola y queda un acceso directo en el escritorio.
-
-La [Guía de uso](GUIA-DE-USUARIO.md) explica todo paso a paso, sin tecnicismos.
 
 ## Desarrollar
 
@@ -130,7 +258,7 @@ npm run dev        # abre la app en modo desarrollo
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Abre la aplicación con recarga en caliente (la primera vez descarga Electron, unos 100 MB) |
-| `npm test` | Ejecuta las pruebas (50 pruebas: proyectos, base de datos, búsqueda, filtros, errores) |
+| `npm test` | Ejecuta las pruebas (71 pruebas: proyectos, base de datos, lienzo, recursos, búsqueda, filtros, geometría, errores) |
 | `npm run typecheck` | Verifica los tipos de TypeScript en todo el monorepo |
 | `npm run build` | Compila la aplicación |
 | `npm run dist:win` | Genera el instalador de Windows en `apps/desktop/release/` |
@@ -150,7 +278,8 @@ Todos los detalles (estructura, seguridad, formato de proyecto, instalador) est�
 | Base de datos | SQLite (better-sqlite3) + Drizzle ORM, búsqueda con FTS5 |
 | Validación | Zod |
 | Instalador | electron-builder (NSIS) |
-| Próximas etapas | Konva (lienzo), Tiptap (texto enriquecido), WaveSurfer.js (audio) |
+| Lienzo | HTML + SVG con transformación propia (zoom y desplazamiento), texto enriquecido nativo, reproductor de audio propio |
+| Recursos | Protocolo seguro `eyi-asset://` que sirve imágenes y audios del proyecto (con avance en audios) |
 
 ```
 EXPRESS-YOUR-IDEA/

@@ -1,0 +1,160 @@
+import type { CanvasElement, Connection } from '@eyi/core';
+
+/**
+ * Modelo del lienzo en el editor. Los elementos usan el CanvasElement del dominio;
+ * sus propiedades específicas viven en `properties` (ver tipos de abajo).
+ */
+
+export type ToolId =
+  | 'select'
+  | 'hand'
+  | 'text'
+  | 'note'
+  | 'rect'
+  | 'ellipse'
+  | 'arrow'
+  | 'pen'
+  | 'highlighter';
+
+export type ShapeKind = 'rect' | 'ellipse' | 'arrow';
+
+/** 'ink' = color de tinta del tema (oscuro en tema claro, claro en tema oscuro). */
+export type ColorValue = string;
+
+export interface TextProps {
+  html?: string;
+  plainText?: string;
+  color?: ColorValue;
+  fontSize?: number;
+  align?: 'left' | 'center' | 'right';
+}
+
+export interface NoteProps extends TextProps {
+  fill?: string;
+}
+
+export interface ShapeProps extends TextProps {
+  shape: ShapeKind;
+  fill?: string;
+  stroke?: ColorValue;
+  strokeWidth?: number;
+  /** Solo flechas libres: extremos en coordenadas internas (vw × vh). */
+  x1?: number;
+  y1?: number;
+  x2?: number;
+  y2?: number;
+  vw?: number;
+  vh?: number;
+  dashed?: boolean;
+}
+
+export interface StrokeProps {
+  /** Lista plana [x0, y0, x1, y1, ...] en coordenadas internas (vw × vh). */
+  points: number[];
+  vw: number;
+  vh: number;
+  color: ColorValue;
+  width: number;
+}
+
+export interface MediaProps {
+  assetId: string;
+  relativePath: string;
+  title: string;
+  mimeType?: string;
+}
+
+export interface ConnectionProps {
+  color?: ColorValue;
+  dashed?: boolean;
+  width?: number;
+}
+
+export interface Doc {
+  elements: Record<string, CanvasElement>;
+  connections: Record<string, Connection>;
+}
+
+export interface View {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+export const EMPTY_DOC: Doc = { elements: {}, connections: {} };
+
+// ---------- Paletas ----------
+
+export const NOTE_COLORS = [
+  { value: '#FFE58A', name: 'Amarillo' },
+  { value: '#FFCFA3', name: 'Naranja' },
+  { value: '#FFB8D2', name: 'Rosa' },
+  { value: '#D9C6FF', name: 'Violeta' },
+  { value: '#B6DBFF', name: 'Celeste' },
+  { value: '#B8F0C6', name: 'Verde' },
+  { value: '#E3E6EB', name: 'Gris' },
+  { value: '#FFFFFF', name: 'Blanco' },
+];
+
+export const INK_COLORS = [
+  { value: 'ink', name: 'Tinta' },
+  { value: '#E5484D', name: 'Rojo' },
+  { value: '#F76B15', name: 'Naranja' },
+  { value: '#E2A400', name: 'Mostaza' },
+  { value: '#30A46C', name: 'Verde' },
+  { value: '#0090FF', name: 'Azul' },
+  { value: '#8E4EC6', name: 'Violeta' },
+  { value: '#8B8D98', name: 'Gris' },
+];
+
+export const FILL_COLORS = [{ value: 'none', name: 'Sin relleno' }, ...NOTE_COLORS];
+
+export const HIGHLIGHTER_COLORS = [
+  { value: '#FFD84D', name: 'Amarillo' },
+  { value: '#7CE38B', name: 'Verde' },
+  { value: '#FF8FC7', name: 'Rosa' },
+  { value: '#7CC4FF', name: 'Celeste' },
+  { value: '#FFB061', name: 'Naranja' },
+];
+
+export const PEN_WIDTHS = [2, 4, 8];
+export const HIGHLIGHTER_WIDTHS = [12, 20, 32];
+export const FONT_SIZES = [14, 18, 24, 32, 48];
+
+export function cssColor(value: ColorValue | undefined, fallback = 'var(--ink)'): string {
+  if (!value || value === 'ink') return fallback;
+  if (value === 'none') return 'transparent';
+  return value;
+}
+
+/** Estilo con el que se crean los elementos nuevos de cada herramienta. */
+export interface ToolStyle {
+  noteFill: string;
+  shapeFill: string;
+  shapeStroke: ColorValue;
+  textColor: ColorValue;
+  fontSize: number;
+  penColor: ColorValue;
+  penWidth: number;
+  highlighterColor: string;
+  highlighterWidth: number;
+  arrowColor: ColorValue;
+}
+
+export const DEFAULT_TOOL_STYLE: ToolStyle = {
+  noteFill: '#FFE58A',
+  shapeFill: '#FFFFFF',
+  shapeStroke: 'ink',
+  textColor: 'ink',
+  fontSize: 18,
+  penColor: 'ink',
+  penWidth: 4,
+  highlighterColor: '#FFD84D',
+  highlighterWidth: 20,
+  arrowColor: 'ink',
+};
+
+export function isTextual(el: CanvasElement): boolean {
+  if (el.type === 'text' || el.type === 'note') return true;
+  return el.type === 'shape' && (el.properties as unknown as ShapeProps).shape !== 'arrow';
+}

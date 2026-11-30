@@ -18,6 +18,10 @@ interface AppState {
   toasts: Toast[];
   /** Filtros de la pantalla de proyectos; se conservan al entrar y salir de un proyecto. */
   projectFilters: ProjectFilters;
+  /** Pedido del buscador interno: enfocar un elemento del lienzo. */
+  focusRequest: { workspaceId: string; elementId: string } | null;
+  requestFocus(workspaceId: string, elementId: string): void;
+  clearFocusRequest(): void;
 
   setProjectFilters(patch: Partial<ProjectFilters>): void;
   setSettings(settings: UserSettings): void;
@@ -38,6 +42,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   settings: null,
   toasts: [],
   projectFilters: EMPTY_FILTERS,
+  focusRequest: null,
+  requestFocus: (workspaceId, elementId) => set({ focusRequest: { workspaceId, elementId } }),
+  clearFocusRequest: () => set({ focusRequest: null }),
 
   setProjectFilters: (patch) => set({ projectFilters: { ...get().projectFilters, ...patch } }),
   setSettings: (settings) => set({ settings }),

@@ -24,6 +24,14 @@ alcance en `docs/MVP-0.1.md`.
 - El texto buscable de un elemento va en `properties.plainText`, `title`, `caption` y `keywords`
   (lista): los triggers de `search_index` lo indexan solos.
 
+## Lienzo (`packages/editor/src/canvas`)
+
+- HTML + SVG con `transform` (no Konva). Estado en `canvas-store.ts` (Zustand): todo cambio
+  que se pueda deshacer pasa por `commit`; los gestos usan `beginGesture` / `updateDuringGesture`
+  / `endGesture`. El guardado automático está en `useCanvasSync.ts`.
+- Tipos de propiedades y paletas en `model.ts`; matemática pura (con pruebas) en `geometry.ts`.
+- El HTML de los textos siempre pasa por `sanitizeHtml`.
+
 ## Usuario final
 
 - Quien instala la app no es técnico: los errores se traducen con `friendlyMessage`/`serializeError`

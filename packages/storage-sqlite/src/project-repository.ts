@@ -1,6 +1,7 @@
-import { mkdir, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import {
   AppError,
@@ -10,6 +11,10 @@ import {
   PROJECT_FORMAT_VERSION,
   PROJECT_LAYOUT,
   ProjectManifestSchema,
+  type Asset,
+  type CanvasDoc,
+  type CanvasElement,
+  type Connection,
   type Project,
   type ProjectManifest,
   type ProjectRepository,
@@ -179,6 +184,115 @@ export class SqliteProjectRepository implements ProjectRepository {
     });
   }
 
+  async loadCanvas(folderPath: string, workspaceId: string): Promise<CanvasDoc> {
+    return this.withDbSync(folderPath, (db, sqlite) => {
+      runMigrations(sqlite, PROJECT_MIGRATIONS);
+      const elements = db
+        .select()
+        .from(schema.canvasElement)
+        .where(eq(schema.canvasElement.workspaceId, workspaceId))
+        .orderBy(asc(schema.canvasElement.zIndex))
+        .all()
+        .map(({ propertiesJson, ...row }) => ({ ...row, properties: parseJson(propertiesJson) }) as CanvasElement);
+      const connections = db
+        .select()
+        .from(schema.connection)
+        .where(eq(schema.connection.workspaceId, workspaceId))
+        .all()
+        .map(({ propertiesJson, ...row }): Connection => ({
+          ...row,
+          type: (['straight', 'elbow', 'curved'].includes(row.type) ? row.type : 'straight') as Connection['type'],
+          properties: parseJson(propertiesJson),
+        }));
+      const view = db
+        .select()
+        .from(schema.workspaceViewport)
+        .where(and(eq(schema.workspaceViewport.workspaceId, workspaceId), isNull(schema.workspaceViewport.pageId)))
+        .get();
+      return {
+        elements,
+        connections,
+        viewport: view ? { zoom: view.zoom, offsetX: view.offsetX, offsetY: view.offsetY } : null,
+      };
+    });
+  }
+
+  async saveCanvas(folderPath: string, workspaceId: string, doc: CanvasDoc): Promise<void> {
+    this.withDbSync(folderPath, (db) => {
+      db.transaction((tx) => {
+        const existing = new Map(
+          tx
+            .select({ id: schema.canvasElement.id, updatedAt: schema.canvasElement.updatedAt })
+            .from(schema.canvasElement)
+            .where(eq(schema.canvasElement.workspaceId, workspaceId))
+            .all()
+            .map((r) => [r.id, r.updatedAt]),
+        );
+        const keep = new Set(doc.elements.map((e) => e.id));
+        for (const id of existing.keys()) {
+          if (!keep.has(id)) tx.delete(schema.canvasElement).where(eq(schema.canvasElement.id, id)).run();
+        }
+        for (const { properties, ...el } of doc.elements) {
+          // Solo se escriben los elementos que cambiaron (así el índice de búsqueda no se rehace entero).
+          if (existing.get(el.id) === el.updatedAt) continue;
+          const row = { ...el, propertiesJson: JSON.stringify(properties) };
+          tx.insert(schema.canvasElement)
+            .values(row)
+            .onConflictDoUpdate({ target: schema.canvasElement.id, set: row })
+            .run();
+        }
+        tx.delete(schema.connection).where(eq(schema.connection.workspaceId, workspaceId)).run();
+        for (const { properties, ...c } of doc.connections) {
+          tx.insert(schema.connection).values({ ...c, propertiesJson: JSON.stringify(properties) }).run();
+        }
+        if (doc.viewport) {
+          tx.delete(schema.workspaceViewport)
+            .where(and(eq(schema.workspaceViewport.workspaceId, workspaceId), isNull(schema.workspaceViewport.pageId)))
+            .run();
+          tx.insert(schema.workspaceViewport)
+            .values({
+              id: workspaceId,
+              workspaceId,
+              pageId: null,
+              ...doc.viewport,
+              updatedAt: new Date().toISOString(),
+            })
+            .run();
+        }
+      });
+    });
+  }
+
+  async importAsset(
+    folderPath: string,
+    asset: Omit<Asset, 'fileSize' | 'checksum'>,
+    bytes: Uint8Array,
+  ): Promise<Asset> {
+    const target = join(folderPath, ...asset.relativePath.split('/'));
+    await mkdir(join(target, '..'), { recursive: true });
+    await writeFile(target, bytes);
+    const full: Asset = {
+      ...asset,
+      fileSize: bytes.byteLength,
+      checksum: createHash('sha256').update(bytes).digest('hex'),
+    };
+    try {
+      this.withDbSync(folderPath, (db) => {
+        db.insert(schema.asset).values(full).run();
+      });
+    } catch (err) {
+      await rm(target, { force: true });
+      throw err;
+    }
+    return full;
+  }
+
+  async listAssets(folderPath: string): Promise<Asset[]> {
+    return this.withDbSync(folderPath, (db) =>
+      db.select().from(schema.asset).orderBy(asc(schema.asset.createdAt)).all(),
+    );
+  }
+
   async search(
     folderPath: string,
     ftsQuery: string,
@@ -243,5 +357,14 @@ export class SqliteProjectRepository implements ProjectRepository {
   private async touchManifest(folderPath: string, updatedAt: string): Promise<void> {
     const manifest = await this.readManifest(folderPath);
     await this.writeManifest(folderPath, { ...manifest, updatedAt });
+  }
+}
+
+function parseJson(text: string): Record<string, unknown> {
+  try {
+    const value: unknown = JSON.parse(text);
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  } catch {
+    return {};
   }
 }

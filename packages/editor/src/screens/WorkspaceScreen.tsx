@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -14,12 +14,14 @@ import {
   Plus,
   Redo2,
   Save,
+  Maximize,
+  CloudAlert,
+  LoaderCircle,
   Square,
   StickyNote,
   Trash2,
   Type,
   Undo2,
-  Settings2,
   CircleHelp,
 } from 'lucide-react';
 import type { CanvasMode, Workspace } from '@eyi/core';
@@ -31,8 +33,16 @@ import { ProjectDialog } from '../components/ProjectDialog';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { HelpDialog } from '../components/HelpDialog';
 import { ProjectSearchPanel } from '../components/ProjectSearchPanel';
+import { Canvas } from '../canvas/Canvas';
+import { useCanvasStore } from '../canvas/canvas-store';
+import { useCanvasSync } from '../canvas/useCanvasSync';
+import { PropertiesPanel } from '../canvas/PropertiesPanel';
+import { ToolOptions } from '../canvas/ToolOptions';
+import { AssetsPanel } from '../canvas/AssetsPanel';
+import { pickAndPlace } from '../canvas/media';
+import type { ToolId } from '../canvas/model';
 
-/** Herramientas del lienzo. Se activan en las etapas 2 y 3. */
+/** Herramientas del lienzo. Imagen y audio abren el selector de archivos. */
 const TOOLS = [
   { id: 'select', label: 'Seleccionar (V)', icon: MousePointer2 },
   { id: 'hand', label: 'Mano (H)', icon: Hand },
@@ -43,8 +53,8 @@ const TOOLS = [
   { id: 'arrow', label: 'Flecha y conector (A)', icon: ArrowUpRight },
   { id: 'pen', label: 'Dibujo libre (P)', icon: Pencil },
   { id: 'highlighter', label: 'Resaltador (M)', icon: Highlighter },
-  { id: 'image', label: 'Imagen (I)', icon: Image },
-  { id: 'audio', label: 'Audio', icon: Music },
+  { id: 'image', label: 'Insertar imagen (I)', icon: Image },
+  { id: 'audio', label: 'Insertar audio (U)', icon: Music },
 ] as const;
 
 export function WorkspaceScreen() {
@@ -57,13 +67,27 @@ export function WorkspaceScreen() {
   const replaceProject = useAppStore((s) => s.replaceProject);
   const notify = useAppStore((s) => s.notify);
 
-  const [tool, setTool] = useState<string>('select');
+  const tool = useCanvasStore((s) => s.tool);
+  const setTool = useCanvasStore((s) => s.setTool);
+  const canUndo = useCanvasStore((s) => s.past.length > 0);
+  const canRedo = useCanvasStore((s) => s.future.length > 0);
+  const zoom = useCanvasStore((s) => s.view.zoom);
+  const saveState = useCanvasStore((s) => s.saveState);
   const [newWsOpen, setNewWsOpen] = useState(false);
   const [newWsName, setNewWsName] = useState('');
   const [newWsMode, setNewWsMode] = useState<CanvasMode>('infinite');
   const [deletingWs, setDeletingWs] = useState<Workspace | null>(null);
   const [editingProject, setEditingProject] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+
+  const ctx = useMemo(() => {
+    if (screen.name !== 'workspace') return null;
+    const wsId = screen.activeWorkspaceId || screen.snapshot.workspaces[0]?.id;
+    return wsId
+      ? { folderPath: screen.snapshot.folderPath, workspaceId: wsId, projectId: screen.snapshot.project.id }
+      : null;
+  }, [screen]);
+  useCanvasSync(ctx);
 
   if (screen.name !== 'workspace') return null;
   const { snapshot, activeWorkspaceId } = screen;
@@ -99,6 +123,22 @@ export function WorkspaceScreen() {
     }
   };
 
+  const insertMedia = async (kind: 'image' | 'audio') => {
+    const at = useCanvasStore.getState().controls?.viewCenter() ?? { x: 0, y: 0 };
+    try {
+      await pickAndPlace(api, kind, at);
+    } catch (err) {
+      notify(errorMessage(err), 'error');
+    }
+  };
+
+  const onTool = (id: string) => {
+    if (id === 'image' || id === 'audio') void insertMedia(id);
+    else setTool(id as ToolId);
+  };
+
+  const controls = () => useCanvasStore.getState().controls;
+
   const setMode = async (canvasMode: CanvasMode) => {
     if (!active || active.canvasMode === canvasMode) return;
     try {
@@ -132,7 +172,7 @@ export function WorkspaceScreen() {
               aria-pressed={tool === id}
               aria-label={label}
               title={label}
-              onClick={() => setTool(id)}
+              onClick={() => onTool(id)}
             >
               <Icon size={18} />
             </button>
@@ -140,23 +180,38 @@ export function WorkspaceScreen() {
         </div>
 
         <div className="ws__top-right">
-          <button className="icon-btn" aria-label="Deshacer (Ctrl+Z)" title="Deshacer (Ctrl+Z)" disabled>
+          <button className="icon-btn" aria-label="Deshacer (Ctrl+Z)" title="Deshacer (Ctrl+Z)" disabled={!canUndo} onClick={() => useCanvasStore.getState().undo()}>
             <Undo2 size={18} />
           </button>
-          <button className="icon-btn" aria-label="Rehacer (Ctrl+Y)" title="Rehacer (Ctrl+Y)" disabled>
+          <button className="icon-btn" aria-label="Rehacer (Ctrl+Y)" title="Rehacer (Ctrl+Y)" disabled={!canRedo} onClick={() => useCanvasStore.getState().redo()}>
             <Redo2 size={18} />
           </button>
           <div className="zoom" aria-label="Zoom">
-            <button className="icon-btn icon-btn--sm" aria-label="Alejar" disabled>
+            <button className="icon-btn icon-btn--sm" aria-label="Alejar (Ctrl -)" title="Alejar (Ctrl -)" onClick={() => controls()?.zoomBy(1 / 1.2)}>
               <Minus size={16} />
             </button>
-            <span className="zoom__value">100%</span>
-            <button className="icon-btn icon-btn--sm" aria-label="Acercar" disabled>
+            <button className="zoom__value" title="Volver a 100% (Ctrl 0)" onClick={() => controls()?.resetZoom()}>
+              {Math.round(zoom * 100)}%
+            </button>
+            <button className="icon-btn icon-btn--sm" aria-label="Acercar (Ctrl +)" title="Acercar (Ctrl +)" onClick={() => controls()?.zoomBy(1.2)}>
               <Plus size={16} />
             </button>
+            <button className="icon-btn icon-btn--sm" aria-label="Ver todo (Mayús 1)" title="Ver todo (Mayús 1)" onClick={() => controls()?.fit()}>
+              <Maximize size={15} />
+            </button>
           </div>
-          <span className="save-state" title="Todos los cambios están guardados en tu computadora">
-            <Save size={16} aria-hidden /> Guardado
+          <span
+            className={`save-state${saveState === 'error' ? ' save-state--error' : ''}`}
+            title={saveState === 'error' ? 'No se pudieron guardar los últimos cambios; se reintentará con el próximo cambio' : 'Los cambios se guardan solos en tu computadora'}
+            aria-live="polite"
+          >
+            {saveState === 'saving' ? (
+              <><LoaderCircle size={16} className="spin" aria-hidden /> Guardando…</>
+            ) : saveState === 'error' ? (
+              <><CloudAlert size={16} aria-hidden /> Sin guardar</>
+            ) : (
+              <><Save size={16} aria-hidden /> Guardado</>
+            )}
           </span>
           <button className="icon-btn" onClick={() => setHelpOpen(true)} aria-label="Ayuda" title="Ayuda">
             <CircleHelp size={18} />
@@ -219,45 +274,23 @@ export function WorkspaceScreen() {
             </button>
           </div>
           {active?.canvasMode === 'pages' && (
-            <p className="panel__hint">Las páginas con tamaño, nombre y fondo propios llegan en la etapa 4.</p>
+            <p className="panel__hint">Se muestra una hoja A4 de referencia. Varias páginas con tamaño, nombre y fondo propios llegan en la etapa 4.</p>
           )}
         </section>
 
-        <section className="panel">
-          <div className="panel__head">
-            <h2 className="panel__title">Recursos</h2>
-          </div>
-          <p className="panel__hint">Las imágenes y los audios que importes aparecerán aquí.</p>
-        </section>
+        <AssetsPanel folderPath={folderPath} projectId={project.id} />
         </ProjectSearchPanel>
       </aside>
 
       {/* ---------- Lienzo central ---------- */}
-      <main className={`ws__canvas ${active?.canvasMode === 'pages' ? 'ws__canvas--pages' : ''}`} aria-label="Lienzo">
-        {active?.canvasMode === 'pages' ? (
-          <div className="page-sheet">
-            <span className="page-sheet__label">Página 1 (A4 horizontal)</span>
-          </div>
-        ) : (
-          <div className="canvas-empty">
-            <p className="canvas-empty__title">Este es tu lienzo</p>
-            <p className="canvas-empty__text">
-              En la próxima etapa vas a poder escribir, pegar imágenes, dibujar y conectar ideas aquí.
-            </p>
-          </div>
-        )}
+      <main className="ws__canvas">
+        <Canvas pagesMode={active?.canvasMode === 'pages'} />
+        <ToolOptions />
       </main>
 
       {/* ---------- Panel derecho ---------- */}
       <aside className="ws__right" aria-label="Propiedades">
-        <section className="panel">
-          <div className="panel__head">
-            <h2 className="panel__title">
-              <Settings2 size={14} aria-hidden /> Propiedades
-            </h2>
-          </div>
-          <p className="panel__hint">Selecciona un elemento del lienzo para ver y cambiar su posición, tamaño, color y estilo.</p>
-        </section>
+        <PropertiesPanel />
         <section className="panel">
           <div className="panel__head">
             <h2 className="panel__title">Proyecto</h2>

@@ -22,6 +22,13 @@ tu computadora.
 4. Al terminar, Express Your Idea se abre solo y queda un acceso directo en el escritorio
    y en el menú Inicio.
 
+### Versión portable (sin instalar)
+
+Si recibiste `ExpressYourIdea-<versión>-Windows-portable.zip`: haz clic derecho →
+**Extraer todo**, abre la carpeta **Express Your Idea** y haz doble clic en
+**Express Your Idea.exe**. Puedes crear un acceso directo a ese archivo en el escritorio.
+Windows también puede mostrar el aviso «Windows protegió su PC» (ver arriba).
+
 ## Tu primer proyecto
 
 1. Haz clic en **Nuevo proyecto**.
@@ -32,6 +39,35 @@ tu computadora.
 Dentro de un proyecto puedes tener varios **espacios de trabajo**, por ejemplo uno para
 bocetos y otro para la versión final. Cada uno puede ser un **lienzo infinito** o
 **páginas** de tamaño fijo.
+
+## Trabajar en el lienzo
+
+Cada espacio de trabajo tiene un lienzo sin límites. En la barra de arriba están las herramientas:
+
+| Herramienta | Tecla | Cómo se usa |
+|---|---|---|
+| Seleccionar | V | Clic para elegir, arrastrar para mover, recuadro para elegir varios. Las manijas cambian el tamaño. |
+| Mano | H | Arrastra para moverte (también: mantener **Espacio** y arrastrar). |
+| Texto | T | Clic donde quieras escribir (o doble clic en un espacio vacío). |
+| Nota | N | Clic para pegar una nota adhesiva y empezar a escribir. |
+| Rectángulo y círculo | R y O | Arrastra para dibujarlos. **Doble clic** adentro para escribir. |
+| Flecha | A | Arrastra **de una idea a otra** para relacionarlas: la flecha las sigue cuando las mueves. En un espacio vacío hace una flecha suelta. |
+| Dibujo | P | Dibuja a mano alzada con el mouse o un lápiz digital. |
+| Resaltador | M | Marca con color transparente encima de cualquier cosa. |
+| Imagen | I | Elige imágenes de tu computadora (PNG, JPG, GIF, WEBP, BMP). |
+| Audio | U | Elige audios (MP3, WAV, OGG, M4A, AAC, FLAC) y reprodúcelos con el botón ▶. |
+
+- **Formato de texto:** mientras escribes aparece una barra con negrita, cursiva, subrayado y
+  resaltado (también **Ctrl + B**, **Ctrl + I**, **Ctrl + U**).
+- **Colores:** selecciona algo y elige el color en el panel de la derecha: color de la nota,
+  relleno y borde de las formas, color del texto, de las flechas y de los trazos. Antes de crear,
+  también puedes elegir el color en la barra que aparece debajo de las herramientas.
+- **Imágenes y audios:** además de los botones, puedes **arrastrarlos** desde una carpeta o
+  **pegarlos** con **Ctrl + V**. Quedan guardados en el panel **Recursos** para reutilizarlos.
+- **Zoom:** **Ctrl + rueda del mouse**, los botones **−** y **+**, o **Mayús + 1** para ver todo.
+- **Deshacer y rehacer:** **Ctrl + Z** y **Ctrl + Y**. **Ctrl + D** duplica, **Supr** elimina,
+  **Ctrl + C / Ctrl + V** copia y pega.
+- Todo se **guarda solo** mientras trabajas (arriba a la derecha dice «Guardado»).
 
 ## Buscar
 

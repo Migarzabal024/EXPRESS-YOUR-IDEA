@@ -1,0 +1,315 @@
+import { ArrowDownToLine, ArrowUpToLine, Copy, Trash2, Settings2 } from 'lucide-react';
+import type { CanvasElement } from '@eyi/core';
+import { useCanvasStore } from './canvas-store';
+import {
+  FILL_COLORS,
+  FONT_SIZES,
+  HIGHLIGHTER_COLORS,
+  HIGHLIGHTER_WIDTHS,
+  INK_COLORS,
+  NOTE_COLORS,
+  PEN_WIDTHS,
+  cssColor,
+  type ConnectionProps,
+  type ShapeProps,
+} from './model';
+
+type Kind = 'text' | 'note' | 'box' | 'arrow' | 'pen' | 'highlighter' | 'image' | 'audio' | 'connection' | 'other';
+
+function kindOf(el: CanvasElement): Kind {
+  if (el.type === 'shape') return (el.properties as unknown as ShapeProps).shape === 'arrow' ? 'arrow' : 'box';
+  if (el.type === 'drawing') return 'pen';
+  if (['text', 'note', 'highlighter', 'image', 'audio'].includes(el.type)) return el.type as Kind;
+  return 'other';
+}
+
+const KIND_LABEL: Record<Kind, string> = {
+  text: 'Texto',
+  note: 'Nota',
+  box: 'Forma',
+  arrow: 'Flecha',
+  pen: 'Dibujo',
+  highlighter: 'Resaltado',
+  image: 'Imagen',
+  audio: 'Audio',
+  connection: 'Conexión',
+  other: 'Elemento',
+};
+
+export function Swatches({
+  colors,
+  value,
+  onChange,
+  label,
+}: {
+  colors: { value: string; name: string }[];
+  value: string | undefined;
+  onChange(v: string): void;
+  label: string;
+}) {
+  return (
+    <div className="swatches swatches--sm" role="radiogroup" aria-label={label}>
+      {colors.map((c) => (
+        <button
+          key={c.value}
+          type="button"
+          role="radio"
+          aria-checked={(value ?? '') === c.value}
+          aria-label={c.name}
+          title={c.name}
+          className={`swatch swatch--sm${c.value === 'none' ? ' swatch--none' : ''}${c.value === 'ink' ? ' swatch--ink' : ''}`}
+          style={{ background: c.value === 'none' ? undefined : cssColor(c.value) }}
+          onClick={() => onChange(c.value)}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function Choice<T extends string | number>({
+  options,
+  value,
+  onChange,
+  label,
+  render,
+}: {
+  options: T[];
+  value: T | undefined;
+  onChange(v: T): void;
+  label: string;
+  render?: (v: T) => React.ReactNode;
+}) {
+  return (
+    <div className="segmented segmented--full" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button key={String(o)} type="button" className="segmented__option" aria-pressed={o === value} onClick={() => onChange(o)}>
+          {render ? render(o) : String(o)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="prop-row">
+      <span className="prop-row__label">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+function NumberField({ label, value, onChange }: { label: string; value: number; onChange(v: number): void }) {
+  return (
+    <label className="numfield">
+      <span>{label}</span>
+      <input
+        type="number"
+        value={Math.round(value)}
+        onChange={(e) => {
+          const v = Number(e.target.value);
+          if (Number.isFinite(v)) onChange(v);
+        }}
+      />
+    </label>
+  );
+}
+
+const widthDot = (w: number) => <span className="width-dot" style={{ height: Math.min(14, Math.max(2, w / 2.2)) }} />;
+
+/** Panel derecho: propiedades de lo seleccionado en el lienzo. */
+export function PropertiesPanel() {
+  const doc = useCanvasStore((s) => s.doc);
+  const selection = useCanvasStore((s) => s.selection);
+  const s = useCanvasStore.getState;
+
+  const elements = selection.map((id) => doc.elements[id]).filter((x): x is CanvasElement => !!x);
+  const connections = selection.map((id) => doc.connections[id]).filter((x) => !!x);
+
+  if (elements.length === 0 && connections.length === 0) {
+    return (
+      <section className="panel">
+        <div className="panel__head">
+          <h2 className="panel__title">
+            <Settings2 size={14} aria-hidden /> Propiedades
+          </h2>
+        </div>
+        <p className="panel__hint">Selecciona algo en el lienzo para cambiar sus colores, tamaño y estilo.</p>
+        <ul className="shortcuts">
+          <li><kbd>Doble clic</kbd> escribir o editar</li>
+          <li><kbd>Espacio</kbd> + arrastrar: moverse</li>
+          <li><kbd>Ctrl</kbd> + rueda: zoom</li>
+          <li><kbd>Ctrl Z</kbd> deshacer · <kbd>Ctrl Y</kbd> rehacer</li>
+          <li><kbd>Ctrl D</kbd> duplicar · <kbd>Supr</kbd> eliminar</li>
+          <li><kbd>Mayús 1</kbd> ver todo</li>
+        </ul>
+      </section>
+    );
+  }
+
+  const kinds = new Set<Kind>([...elements.map(kindOf), ...(connections.length ? (['connection'] as Kind[]) : [])]);
+  const kind: Kind | null = kinds.size === 1 ? [...kinds][0]! : null;
+  const ids = elements.map((e) => e.id);
+  const first = elements[0];
+  const props = (first?.properties ?? {}) as Record<string, unknown>;
+  const set = (patch: Record<string, unknown>) => s().patchProps(ids, patch);
+  const title =
+    selection.length > 1 ? `${selection.length} elementos seleccionados` : KIND_LABEL[kind ?? 'other'];
+
+  const textControls = (withColor: boolean) => (
+    <>
+      {withColor && (
+        <Row label="Color del texto">
+          <Swatches label="Color del texto" colors={INK_COLORS} value={(props['color'] as string) ?? 'ink'} onChange={(v) => set({ color: v })} />
+        </Row>
+      )}
+      <Row label="Tamaño del texto">
+        <Choice label="Tamaño del texto" options={FONT_SIZES} value={(props['fontSize'] as number) ?? 18} onChange={(v) => set({ fontSize: v })} />
+      </Row>
+    </>
+  );
+
+  return (
+    <section className="panel">
+      <div className="panel__head">
+        <h2 className="panel__title">
+          <Settings2 size={14} aria-hidden /> {title}
+        </h2>
+      </div>
+
+      <div className="props-stack">
+        {kind === 'note' && (
+          <>
+            <Row label="Color de la nota">
+              <Swatches label="Color de la nota" colors={NOTE_COLORS} value={(props['fill'] as string) ?? '#FFE58A'} onChange={(v) => set({ fill: v })} />
+            </Row>
+            {textControls(false)}
+          </>
+        )}
+
+        {kind === 'text' && textControls(true)}
+
+        {kind === 'box' && (
+          <>
+            <Row label="Forma">
+              <Choice
+                label="Forma"
+                options={['rect', 'ellipse']}
+                value={props['shape'] as string}
+                onChange={(v) => set({ shape: v })}
+                render={(v) => (v === 'rect' ? 'Rectángulo' : 'Círculo')}
+              />
+            </Row>
+            <Row label="Relleno">
+              <Swatches label="Relleno" colors={FILL_COLORS} value={(props['fill'] as string) ?? 'none'} onChange={(v) => set({ fill: v })} />
+            </Row>
+            <Row label="Borde">
+              <Swatches label="Color del borde" colors={INK_COLORS} value={(props['stroke'] as string) ?? 'ink'} onChange={(v) => set({ stroke: v })} />
+            </Row>
+            <Row label="Grosor del borde">
+              <Choice label="Grosor del borde" options={[0, 1, 2, 4]} value={(props['strokeWidth'] as number) ?? 2} onChange={(v) => set({ strokeWidth: v })} render={(v) => (v === 0 ? 'Sin' : widthDot(v * 2))} />
+            </Row>
+            {textControls(true)}
+          </>
+        )}
+
+        {(kind === 'arrow' || kind === 'connection') && (
+          <>
+            <Row label="Color">
+              <Swatches
+                label="Color de la flecha"
+                colors={INK_COLORS}
+                value={kind === 'arrow' ? ((props['stroke'] as string) ?? 'ink') : (((connections[0]?.properties as ConnectionProps)?.color) ?? 'ink')}
+                onChange={(v) => (kind === 'arrow' ? set({ stroke: v }) : s().patchConnections(connections.map((c) => c!.id), { color: v }))}
+              />
+            </Row>
+            <Row label="Grosor">
+              <Choice
+                label="Grosor"
+                options={[1, 2, 4]}
+                value={kind === 'arrow' ? ((props['strokeWidth'] as number) ?? 2) : (((connections[0]?.properties as ConnectionProps)?.width) ?? 2)}
+                onChange={(v) => (kind === 'arrow' ? set({ strokeWidth: v }) : s().patchConnections(connections.map((c) => c!.id), { width: v }))}
+                render={(v) => widthDot(v * 2)}
+              />
+            </Row>
+            <Row label="Línea">
+              <Choice
+                label="Tipo de línea"
+                options={['solid', 'dashed']}
+                value={(kind === 'arrow' ? props['dashed'] : (connections[0]?.properties as ConnectionProps)?.dashed) ? 'dashed' : 'solid'}
+                onChange={(v) =>
+                  kind === 'arrow'
+                    ? set({ dashed: v === 'dashed' })
+                    : s().patchConnections(connections.map((c) => c!.id), { dashed: v === 'dashed' })
+                }
+                render={(v) => (v === 'solid' ? 'Continua' : 'Punteada')}
+              />
+            </Row>
+          </>
+        )}
+
+        {kind === 'pen' && (
+          <>
+            <Row label="Color">
+              <Swatches label="Color del trazo" colors={INK_COLORS} value={(props['color'] as string) ?? 'ink'} onChange={(v) => set({ color: v })} />
+            </Row>
+            <Row label="Grosor">
+              <Choice label="Grosor" options={PEN_WIDTHS} value={props['width'] as number} onChange={(v) => set({ width: v })} render={widthDot} />
+            </Row>
+          </>
+        )}
+
+        {kind === 'highlighter' && (
+          <>
+            <Row label="Color">
+              <Swatches label="Color del resaltador" colors={HIGHLIGHTER_COLORS} value={props['color'] as string} onChange={(v) => set({ color: v })} />
+            </Row>
+            <Row label="Grosor">
+              <Choice label="Grosor" options={HIGHLIGHTER_WIDTHS} value={props['width'] as number} onChange={(v) => set({ width: v })} render={widthDot} />
+            </Row>
+          </>
+        )}
+
+        {(kind === 'image' || kind === 'audio') && elements.length === 1 && (
+          <Row label="Archivo">
+            <span className="prop-row__value">{String(props['title'] ?? '')}</span>
+          </Row>
+        )}
+
+        {elements.length === 1 && first && (
+          <Row label="Posición y tamaño">
+            <div className="numfields">
+              <NumberField label="X" value={first.positionX} onChange={(v) => s().patchElements(ids, () => ({ positionX: v }))} />
+              <NumberField label="Y" value={first.positionY} onChange={(v) => s().patchElements(ids, () => ({ positionY: v }))} />
+              <NumberField label="An" value={first.width} onChange={(v) => s().patchElements(ids, () => ({ width: Math.max(16, v) }))} />
+              <NumberField label="Al" value={first.height} onChange={(v) => s().patchElements(ids, () => ({ height: Math.max(16, v) }))} />
+            </div>
+          </Row>
+        )}
+
+        {(kind === 'text' || kind === 'note' || kind === 'box') && elements.length === 1 && (
+          <p className="panel__hint">Haz doble clic en el elemento para escribir. Mientras escribes puedes usar negrita, cursiva, subrayado y resaltado.</p>
+        )}
+      </div>
+
+      <div className="prop-actions">
+        {elements.length > 0 && (
+          <>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => s().reorderSelection('front')} title="Traer al frente">
+              <ArrowUpToLine size={14} aria-hidden /> Al frente
+            </button>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => s().reorderSelection('back')} title="Enviar atrás">
+              <ArrowDownToLine size={14} aria-hidden /> Atrás
+            </button>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => s().duplicateSelection()} title="Duplicar (Ctrl+D)">
+              <Copy size={14} aria-hidden /> Duplicar
+            </button>
+          </>
+        )}
+        <button type="button" className="btn btn--ghost btn--sm prop-actions__danger" onClick={() => s().deleteSelection()} title="Eliminar (Supr)">
+          <Trash2 size={14} aria-hidden /> Eliminar
+        </button>
+      </div>
+    </section>
+  );
+}
