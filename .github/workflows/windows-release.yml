@@ -91,5 +91,15 @@ jobs:
         run: |
           shopt -s nullglob
           files=(apps/desktop/release/*/ExpressYourIdea-*.exe apps/desktop/release/*/ExpressYourIdea-*.zip)
+          # Copias con nombre fijo: los botones del README enlazan
+          # releases/latest/download/<nombre> y siempre bajan la última versión.
+          mkdir -p fijos
+          for f in "${files[@]}"; do
+            case "$f" in
+              *.exe) cp "$f" fijos/ExpressYourIdea-Setup.exe ;;
+              *.zip) cp "$f" fijos/ExpressYourIdea-Windows-portable.zip ;;
+            esac
+          done
+          files+=(fijos/*)
           echo "Adjuntando: ${files[*]}"
           gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"

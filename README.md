@@ -13,6 +13,15 @@
   <img src="docs/images/09-espacio-de-trabajo.png" alt="Lienzo de Express Your Idea con notas, formas relacionadas por flechas, dibujo, imagen, audio y texto con formato" width="880" />
 </p>
 
+<p align="center">
+  <a href="https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases/latest/download/ExpressYourIdea-Setup.exe"><strong>⬇️ Descargar instalador para Windows</strong></a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases/latest/download/ExpressYourIdea-Windows-portable.zip">Versión portable (sin instalar)</a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="#instalar">Cómo instalarla, paso a paso</a>
+</p>
+<p align="center"><sub>Windows 10 u 11 · gratis · funciona sin internet</sub></p>
+
 ---
 
 ## Qué es
@@ -35,46 +44,101 @@ Está pensada para que la use **cualquier persona**, sin conocimientos técnicos
 
 ## Instalar
 
-**Requisitos:** Windows 10 u 11 de 64 bits y unos 400 MB libres. No hace falta internet,
-cuenta, base de datos ni ningún otro programa para *usar* la app.
+Esta guía sirve para cualquier computadora con **Windows 10 u 11**. No hace falta saber de
+informática ni instalar otros programas: no necesitas internet (salvo para descargarla), ni una
+cuenta, ni bases de datos.
 
-### Opción 1: con el instalador o la versión portable
+### Antes de empezar: ¿tu computadora es compatible?
 
-Entra a [**Releases**](https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases/latest)
-(columna derecha de esta página) y, en *Assets*, descarga uno de los dos archivos de la última
-versión:
+La app necesita **Windows 10 u 11 de 64 bits** y unos **400 MB libres**. Para comprobarlo:
 
-- **Instalador** `ExpressYourIdea-Setup-<versión>.exe`
-  1. Haz doble clic en el archivo.
-  2. Si Windows muestra **«Windows protegió su PC»**, haz clic en **Más información** y luego en
-     **Ejecutar de todas formas**. El aviso aparece porque la app todavía no tiene firma digital.
-  3. Sigue los pasos del instalador. No pide contraseña de administrador.
-  4. Al terminar, la app se abre sola y queda un acceso directo en el escritorio y en el menú Inicio.
-- **Versión portable** `ExpressYourIdea-<versión>-Windows-portable.zip` (no se instala)
-  1. Clic derecho sobre el zip → **Extraer todo**.
-  2. Abre la carpeta **Express Your Idea** y haz doble clic en **Express Your Idea.exe**.
-  3. Opcional: clic derecho sobre el `.exe` → **Enviar a → Escritorio (crear acceso directo)**.
+1. Presiona la tecla **Windows** del teclado, escribe **Información del sistema** (o
+   **Acerca de tu PC**) y abre el resultado.
+2. Busca la línea **Tipo de sistema**. Debe decir **«Sistema operativo de 64 bits»**.
+3. Busca **Edición** o **Especificaciones de Windows**. Debe decir **Windows 10** o **Windows 11**.
 
-### Opción 2: generar el instalador desde este repositorio
+Windows 7 y 8 no son compatibles.
 
-Sirve para obtener siempre la última versión. Se hace una sola vez y no requiere saber programar:
+### Paso 1: descargar el instalador
 
-1. Instala **Node.js** versión 22 o superior desde [nodejs.org](https://nodejs.org) (botón *LTS*,
-   siguiente, siguiente, finalizar).
-2. Descarga este repositorio: botón verde **Code → Download ZIP** arriba en esta página, y
-   descomprímelo (clic derecho → **Extraer todo**).
-3. Abre la carpeta descomprimida, haz clic en la barra de direcciones del explorador, escribe
-   `cmd` y presiona **Enter**: se abre una ventana negra (la terminal) en esa carpeta.
-4. Escribe estos dos comandos, uno por vez, y espera a que cada uno termine:
+1. Haz clic en **[⬇️ Descargar instalador para Windows](https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases/latest/download/ExpressYourIdea-Setup.exe)**.
+   Se descarga el archivo **ExpressYourIdea-Setup.exe** (unos 130 MB). Según tu conexión, puede
+   tardar unos minutos.
+2. Es posible que el navegador muestre un aviso porque el archivo **no se descarga
+   habitualmente**. Es normal con programas nuevos. Para conservarlo:
+   - **Microsoft Edge:** pasa el mouse sobre la descarga, haz clic en los **tres puntos (…)** →
+     **Conservar**. Si vuelve a preguntar: **Mostrar más** → **Conservar de todas formas**.
+   - **Google Chrome:** en la lista de descargas, haz clic en **Conservar** (o **Descargar
+     archivo no verificado**).
+
+> Si el enlace no funciona, entra a la página de
+> [**Releases**](https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases/latest) y, en la
+> sección **Assets**, haz clic en el archivo que termina en **.exe**.
+
+### Paso 2: abrir el instalador
+
+1. Abre la carpeta **Descargas** (presiona **Windows + E** y elige **Descargas** a la izquierda).
+2. Haz **doble clic** en **ExpressYourIdea-Setup.exe**.
+3. Windows puede mostrar una ventana azul que dice **«Windows protegió su PC»**. Aparece porque
+   la app todavía no tiene una firma digital paga, no porque tenga un problema:
+   1. Haz clic en el texto **Más información**.
+   2. Aparece el botón **Ejecutar de todas formas**: haz clic en él.
+
+### Paso 3: instalar
+
+1. Se abre el instalador de **Express Your Idea**, en español.
+2. Si pregunta **para quién instalar**, elige **Solo para mí** y haz clic en **Siguiente**.
+   Así no pide contraseña de administrador.
+3. Puedes dejar la carpeta de instalación que propone: haz clic en **Instalar** y espera unos
+   segundos.
+4. Haz clic en **Terminar** (o **Finalizar**). La aplicación se abre sola.
+
+¡Listo! Ya puedes crear tu primer proyecto (ver [Cómo usarla](#cómo-usarla)).
+
+### Paso 4: abrirla las próximas veces
+
+- Haz doble clic en el ícono **Express Your Idea** del **escritorio**, o
+- presiona la tecla **Windows**, escribe **Express Your Idea** y presiona **Enter**.
+
+Tus proyectos se guardan en **Documentos › Express Your Idea**.
+
+### Alternativa: versión portable (sin instalar)
+
+Útil si no quieres instalar nada o quieres llevarla en un pendrive.
+
+1. Descarga la **[versión portable](https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases/latest/download/ExpressYourIdea-Windows-portable.zip)**
+   (archivo **.zip**, unos 160 MB).
+2. En **Descargas**, haz **clic derecho** sobre el zip → **Extraer todo…** → **Extraer**.
+3. Abre la carpeta **Express Your Idea** que se creó y haz doble clic en
+   **Express Your Idea.exe**. Si aparece «Windows protegió su PC», sigue el paso 2.3.
+4. Opcional: clic derecho sobre **Express Your Idea.exe** → **Mostrar más opciones** →
+   **Enviar a** → **Escritorio (crear acceso directo)**.
+
+### Si algo no funciona
+
+| Qué pasa | Qué hacer |
+|---|---|
+| El navegador borró o bloqueó la descarga | Sigue las indicaciones de Edge o Chrome del paso 1.2. |
+| No aparece **Ejecutar de todas formas** | Primero haz clic en **Más información**. |
+| El antivirus no deja abrir el archivo | Elige **Permitir** o **Confiar** para ese archivo en el aviso del antivirus. |
+| Dice que no es compatible con tu PC | Revisa que sea Windows 10 u 11 de **64 bits** (ver «Antes de empezar»). |
+| La app no abre después de instalar | Reinicia la computadora e inténtalo de nuevo. Si sigue sin abrir, aparece un mensaje con un archivo de registro: envíalo a quien te pasó la app. |
+
+### Para quien programa: generar el instalador desde el código
+
+1. Instala **Node.js** versión 22 o superior desde [nodejs.org](https://nodejs.org) (botón *LTS*).
+2. Descarga este repositorio con el botón verde **Code → Download ZIP** y descomprímelo.
+3. En la carpeta descomprimida, escribe `cmd` en la barra de direcciones del explorador y
+   presiona **Enter**.
+4. Ejecuta, uno por vez:
    ```bash
    npm install
    npm run dist:win
    ```
-5. El instalador queda en `apps\desktop\release\<versión>\ExpressYourIdea-Setup-<versión>.exe`.
-   Instálalo como en la opción 1 y compártelo con quien quieras.
+5. El instalador queda en `apps\desktop\release\<versión>\`.
 
-> ¿Solo quieres probarla sin instalar? Después de `npm install`, ejecuta `npm run dev` y la app
-> se abre directamente (la primera vez descarga unos 100 MB).
+> Descargar el repositorio con **Code → Download ZIP** baja el **código fuente**, no la app
+> lista para usar. Para usarla, descarga el instalador del paso 1.
 
 ### Actualizar y desinstalar
 
