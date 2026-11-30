@@ -29,9 +29,10 @@ npm run dev        # abre la aplicación en modo desarrollo (recarga en caliente
 
 - La **primera vez** que ejecutes `npm run dev`, Electron descarga su programa
   (unos 100 MB). Es normal que tarde un poco; las siguientes veces abre al instante.
-- El proyecto **no usa `package-lock.json`** (está desactivado en `.npmrc`): con lockfile,
-  npm intenta compilar SQLite aunque ya viene compilado, y en Windows eso exigiría
-  Visual Studio. Las versiones de todas las dependencias están fijadas en cada `package.json`.
+- `package-lock.json` fija la versión exacta de cada dependencia, así que la instalación es
+  igual en cualquier computadora. `.npmrc` desactiva los scripts de instalación de las
+  dependencias: SQLite ya viene compilado y no hace falta Visual Studio. Para agregar una
+  dependencia, usa `npm install <paquete>` y sube también el `package-lock.json` actualizado.
 
 Otros comandos:
 

@@ -86,9 +86,12 @@ Actualizado: 30/11/2026 (Etapa 2: lienzo funcional con todas las herramientas)
 - better-sqlite3 13 (Node-API, precompilado para Windows/macOS/Linux): no hace falta recompilar
   para Electron. Verificado: la versión empaquetada para Windows carga SQLite, crea `app.db` y
   aplica migraciones con rutas de Windows.
-- **Sin `package-lock.json`** (`package-lock=false` en `.npmrc`): con lockfile, npm ignora el
-  `gypfile: false` de better-sqlite3 e intenta compilarlo con node-gyp (en Windows exigiría
-  Visual Studio). Las versiones están fijadas exactas en cada `package.json`.
+- **`package-lock.json` versionado + `ignore-scripts=true` en `.npmrc`** (30/11/2026). Antes
+  se instalaba sin lockfile, pero las dependencias indirectas cambiaron con el tiempo y la
+  instalación desde cero dejó de funcionar (fallo de npm al resolver dependencias entre pares, y
+  versiones nuevas incompatibles). Con lockfile, npm intentaba compilar better-sqlite3 con
+  node-gyp; con los scripts de instalación desactivados eso no ocurre y se usan sus binarios
+  precompilados. Electron descarga su programa al usarse, así que tampoco necesita scripts.
 - Electron 45 descarga su binario la primera vez que se usa (`npm run dev`), no en `npm install`.
 - Instalador: electron-builder + NSIS, más un zip portable (`npm run dist:win`). Las versiones
   publicadas se arman solas en GitHub Actions sobre Windows (`.github/workflows/windows-release.yml`)
