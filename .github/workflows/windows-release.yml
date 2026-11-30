@@ -35,7 +35,9 @@ jobs:
       - name: Descargar el código
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+          # Release: el código de esa etiqueta. Manual: el código de la rama elegida
+          # (así se puede adjuntar el instalador a una versión publicada antes de este flujo).
+          ref: ${{ github.event.release.tag_name || github.ref }}
 
       - name: Preparar Node.js
         uses: actions/setup-node@v4
@@ -57,12 +59,14 @@ jobs:
           done
 
       - name: Pruebas y verificación de tipos
+        shell: bash
         run: |
           npm test
           npm run typecheck
 
       - name: Armar instalador y versión portable
         working-directory: apps/desktop
+        shell: bash
         env:
           # Sin certificado de firma por ahora: no buscar uno.
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
