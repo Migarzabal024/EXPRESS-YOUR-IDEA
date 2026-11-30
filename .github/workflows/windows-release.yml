@@ -1,0 +1,90 @@
+# Arma la aplicación para Windows en una computadora con Windows de GitHub.
+#
+# - Al publicar una versión en Releases: genera el instalador (.exe) y la versión
+#   portable (.zip) y los adjunta a esa versión automáticamente.
+# - "Run workflow" (manual): genera los mismos archivos para probarlos. Quedan en la
+#   pestaña Actions, dentro de la ejecución, en "Artifacts". Si se completa el campo
+#   "Versión", además se adjuntan a esa versión ya publicada (por ejemplo v0.2.0).
+name: Instalador de Windows
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Versión publicada a la que adjuntar los archivos (por ejemplo v0.2.0). Vacío = solo probar.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-release-${{ github.event.release.tag_name || inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: Armar instalador y versión portable
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund
+
+      - name: Usar el número de la versión publicada
+        if: env.TAG != ''
+        shell: bash
+        run: |
+          VERSION="${TAG#v}"
+          echo "Versión: $VERSION"
+          for f in package.json apps/desktop/package.json; do
+            node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('$f'));p.version='$VERSION';fs.writeFileSync('$f',JSON.stringify(p,null,2)+'\n')"
+          done
+
+      - name: Pruebas y verificación de tipos
+        run: |
+          npm test
+          npm run typecheck
+
+      - name: Armar instalador y versión portable
+        working-directory: apps/desktop
+        env:
+          # Sin certificado de firma por ahora: no buscar uno.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npx electron-vite build
+          npx electron-builder --win --config electron-builder.yml --publish never
+
+      - name: Guardar los archivos en esta ejecución
+        uses: actions/upload-artifact@v4
+        with:
+          name: express-your-idea-windows
+          path: |
+            apps/desktop/release/*/ExpressYourIdea-*.exe
+            apps/desktop/release/*/ExpressYourIdea-*.zip
+          if-no-files-found: error
+
+      - name: Adjuntar a la versión publicada
+        if: env.TAG != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          files=(apps/desktop/release/*/ExpressYourIdea-*.exe apps/desktop/release/*/ExpressYourIdea-*.zip)
+          echo "Adjuntando: ${files[*]}"
+          gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"

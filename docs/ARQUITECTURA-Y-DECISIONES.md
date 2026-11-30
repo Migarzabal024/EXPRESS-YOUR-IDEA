@@ -90,8 +90,9 @@ Actualizado: 30/11/2026 (Etapa 2: lienzo funcional con todas las herramientas)
   `gypfile: false` de better-sqlite3 e intenta compilarlo con node-gyp (en Windows exigiría
   Visual Studio). Las versiones están fijadas exactas en cada `package.json`.
 - Electron 45 descarga su binario la primera vez que se usa (`npm run dev`), no en `npm install`.
-- Instalador: electron-builder + NSIS (`npm run dist:win`). Nativo en Windows; desde Linux
-  requiere Wine con soporte de 32 bits. `publish: null` hasta configurar actualizaciones.
+- Instalador: electron-builder + NSIS, más un zip portable (`npm run dist:win`). Las versiones
+  publicadas se arman solas en GitHub Actions sobre Windows (`.github/workflows/windows-release.yml`)
+  y se adjuntan a la Release. `publish: null` en electron-builder: la subida la hace el flujo.
 - **Lienzo con HTML + SVG en lugar de Konva** (cambio respecto del MVP): un contenedor con
   `transform: translate() scale()` aplica zoom y desplazamiento; cada elemento es un `div`
   posicionado en coordenadas del lienzo; trazos, flechas y conexiones son SVG. Ventajas: texto
