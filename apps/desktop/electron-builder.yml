@@ -17,7 +17,11 @@ win:
   target:
     - target: nsis
       arch: [x64]
+    # Versión portable: un zip que se descomprime y se abre sin instalar.
+    - target: zip
+      arch: [x64]
   icon: build/icon.ico
+  artifactName: ExpressYourIdea-${version}-Windows-portable.${ext}
   # Sin certificado de firma por ahora (ver README: SmartScreen). El ícono y los
   # datos del programa sí se incrustan en el .exe.
 

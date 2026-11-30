@@ -40,9 +40,9 @@ cuenta, base de datos ni ningún otro programa para *usar* la app.
 
 ### Opción 1: con el instalador o la versión portable
 
-Si tienes el archivo de instalación (por ejemplo, publicado en la sección
-[**Releases**](https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases) de este repositorio
-o enviado por alguien del proyecto):
+Entra a [**Releases**](https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases/latest)
+(columna derecha de esta página) y, en *Assets*, descarga uno de los dos archivos de la última
+versión:
 
 - **Instalador** `ExpressYourIdea-Setup-<versión>.exe`
   1. Haz doble clic en el archivo.
@@ -263,6 +263,14 @@ npm run dev        # abre la app en modo desarrollo
 | `npm run build` | Compila la aplicación |
 | `npm run dist:win` | Genera el instalador de Windows en `apps/desktop/release/` |
 | `npm run db:generate` | Genera una migración después de cambiar el esquema |
+
+### Publicar una versión nueva
+
+1. Cambia la versión en `package.json` y `apps/desktop/package.json` (por ejemplo `0.3.0`) y súbelo a `main`.
+2. En GitHub: **Releases → Draft a new release**, crea la etiqueta `v0.3.0` sobre `main`, escribe
+   las novedades y haz clic en **Publish release**.
+3. GitHub arma solo el instalador `.exe` y el zip portable en una computadora con Windows y los
+   adjunta a esa versión en unos 10 minutos (se puede seguir en la pestaña **Actions**).
 
 Todos los detalles (estructura, seguridad, formato de proyecto, instalador) están en la
 [Guía de desarrollo](docs/DESARROLLO.md).

@@ -131,6 +131,19 @@ los elementos guardan su texto buscable en `properties.plainText`, `title`, `cap
 | 6. Versión web | Adaptador de navegador, abrir e importar `.eyi` | |
 | 7. Calidad y entrega | Pruebas, manejo de errores, instalador, documentación de usuario | |
 
+## Versiones automáticas en GitHub
+
+El flujo `.github/workflows/windows-release.yml` arma la app en `windows-latest`:
+
+- **Al publicar una Release** (etiqueta `vX.Y.Z`): usa ese número como versión, corre las pruebas,
+  genera `ExpressYourIdea-Setup-X.Y.Z.exe` y `ExpressYourIdea-X.Y.Z-Windows-portable.zip` y los
+  adjunta a la Release.
+- **Manual** (*Actions → Instalador de Windows → Run workflow*): genera los mismos archivos como
+  *Artifacts* de la ejecución para probarlos. Si se indica una versión ya publicada (por ejemplo
+  `v0.2.0`), también los adjunta a esa Release.
+
+Al armarse en Windows real, no hace falta Wine.
+
 ## Generar el instalador para terceros
 
 ```bash
