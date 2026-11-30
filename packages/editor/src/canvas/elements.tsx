@@ -20,6 +20,8 @@ interface ElementViewProps {
   el: CanvasElement;
   editing: boolean;
   projectId: string;
+  /** Bloqueado: se ve, pero no se puede seleccionar ni mover desde el lienzo. */
+  locked?: boolean;
 }
 
 function baseStyle(el: CanvasElement): CSSProperties {
@@ -33,7 +35,13 @@ function baseStyle(el: CanvasElement): CSSProperties {
 }
 
 /** Un elemento del lienzo. Se vuelve a pintar solo si cambia ese elemento. */
-export const ElementView = memo(function ElementView({ el, editing, projectId }: ElementViewProps) {
+export const ElementView = memo(function ElementView({ el, editing, projectId, locked }: ElementViewProps) {
+  const node = renderElement(el, editing, projectId);
+  // El contenedor no tiene posición propia: los elementos se ubican igual, pero ignoran el puntero.
+  return locked ? <div className="el-lock">{node}</div> : node;
+});
+
+function renderElement(el: CanvasElement, editing: boolean, projectId: string) {
   switch (el.type) {
     case 'text':
       return (
@@ -80,6 +88,10 @@ export const ElementView = memo(function ElementView({ el, editing, projectId }:
       return <ImageView el={el} projectId={projectId} />;
     case 'audio':
       return <AudioCard el={el} projectId={projectId} />;
+    case 'group':
+    case 'container':
+      // Los grupos no se dibujan: solo agrupan. Su recuadro se ve al seleccionarlos.
+      return null;
     default:
       return (
         <div className="el el--unknown" data-el={el.id} style={baseStyle(el)}>
@@ -87,7 +99,7 @@ export const ElementView = memo(function ElementView({ el, editing, projectId }:
         </div>
       );
   }
-});
+}
 
 // ---------- Texto enriquecido ----------
 

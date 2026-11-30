@@ -3,7 +3,7 @@
 Registro de las decisiones de producto y técnicas tomadas hasta ahora, y de las que quedan
 por cerrar. Se actualiza en cada etapa.
 
-Actualizado: 30/11/2026 (Etapa 2: lienzo funcional con todas las herramientas)
+Actualizado: 30/11/2026 (lienzo funcional + capas y grupos)
 
 ## Decisiones de producto
 
@@ -67,6 +67,18 @@ Actualizado: 30/11/2026 (Etapa 2: lienzo funcional con todas las herramientas)
   la posición de la vista y el zoom también se guardan por espacio.
 - En modo páginas se muestra una hoja A4 de referencia; las páginas múltiples son de la Etapa 4.
 
+### Capas y grupos (Etapa 4, parte 1)
+
+- Panel **Capas** a la izquierda, de adelante hacia atrás, con arrastrar y soltar (encima, debajo
+  o dentro de un grupo), renombrar, ocultar y bloquear.
+- Grupos anidados. Clic selecciona el grupo más externo; doble clic baja un nivel (como en Figma);
+  con algo seleccionado dentro del grupo, los clics eligen a ese nivel. El siguiente doble clic
+  edita el texto.
+- Bloqueado = se ve pero no se selecciona ni se mueve desde el lienzo (sí desde el panel).
+  Ocultar o bloquear un grupo afecta a todo su contenido.
+- Atajos: Ctrl+G, Ctrl+Mayús+G, Ctrl+] / Ctrl+[ (con Mayús: al frente / al fondo),
+  Ctrl+Mayús+H ocultar, Ctrl+Mayús+L bloquear.
+
 ## Decisiones técnicas
 
 - Monorepo con npm workspaces: `packages/core` (dominio, casos de uso, contrato `EyiApi`),
@@ -114,6 +126,12 @@ Actualizado: 30/11/2026 (Etapa 2: lienzo funcional con todas las herramientas)
   inmutables del documento (hasta 200 pasos); un gesto completo (mover, redimensionar) es un
   solo paso. Cada elemento modificado recibe un `updatedAt` nuevo y el guardado solo escribe esos
   (así el índice de búsqueda no se rehace entero).
+- **Grupos sin cambios de esquema**: un grupo es un `canvas_element` de tipo `group`; los hijos lo
+  referencian con `parent_group_id`. Nombre, oculto y bloqueado van en `properties` (`name`,
+  `hidden`, `locked`). Lógica pura en `packages/editor/src/canvas/layers.ts` (con pruebas):
+  `normalize` (en cada cambio) elimina grupos vacíos, ajusta el recuadro de cada grupo a su
+  contenido y renumera los `zIndex` recorriendo el árbol para que los hijos de un grupo queden
+  siempre juntos en el apilado.
 - Guardado: `canvas:save` envía el documento completo del espacio; el repositorio hace la
   diferencia (alta, cambio, baja) en una transacción.
 - Recursos: `assets:pickAndImport` (diálogo nativo en el proceso principal) y
@@ -135,7 +153,8 @@ Actualizado: 30/11/2026 (Etapa 2: lienzo funcional con todas las herramientas)
    automático; clic en resultado de búsqueda → enfocar elemento)
 3. Contenido visual: imágenes, audio, dibujo, resaltador, conectores y panel de recursos ✅;
    faltan rotación y guías inteligentes
-4. Organización (páginas, marcos y contenedores, grupos, capas, propiedades)
+4. Organización: panel de capas, grupos, ocultar/bloquear y propiedades ✅; faltan páginas,
+   marcos y contenedores
 5. Persistencia, audio y exportación (autoguardado, respaldos, WaveSurfer, PDF, imagen, `.eyi`)
 6. Versión web
 7. Calidad y entrega (firma de código, actualizaciones automáticas, pruebas en Windows real)

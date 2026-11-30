@@ -39,6 +39,7 @@ import { useCanvasSync } from '../canvas/useCanvasSync';
 import { PropertiesPanel } from '../canvas/PropertiesPanel';
 import { ToolOptions } from '../canvas/ToolOptions';
 import { AssetsPanel } from '../canvas/AssetsPanel';
+import { LayersPanel } from '../canvas/LayersPanel';
 import { pickAndPlace } from '../canvas/media';
 import type { ToolId } from '../canvas/model';
 
@@ -278,6 +279,7 @@ export function WorkspaceScreen() {
           )}
         </section>
 
+        <LayersPanel />
         <AssetsPanel folderPath={folderPath} projectId={project.id} />
         </ProjectSearchPanel>
       </aside>

@@ -29,6 +29,13 @@ import {
 import { importFiles, pickAndPlace } from './media';
 import { cssColor, isTextual, type ConnectionProps, type ShapeProps, type ToolId } from './model';
 import { escapeHtml } from './sanitize';
+import { drillDown, isGroup, isHidden, isLocked, selectableFor, withDescendants } from './layers';
+
+/** Ids que se mueven al arrastrar lo seleccionado: incluye el contenido de los grupos y omite lo bloqueado. */
+function movableIds(doc: { elements: Record<string, CanvasElement> }, selection: string[]): string[] {
+  const d = { elements: doc.elements, connections: {} };
+  return [...withDescendants(d, selection)].filter((id) => !isGroup(d.elements[id]) && !isLocked(d, id));
+}
 
 type Gesture =
   | { kind: 'pan'; start: Point; viewStart: { x: number; y: number } }
@@ -260,7 +267,7 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
       case 'select': {
         if (handle && s.selection.length === 1) {
           const el = s.doc.elements[s.selection[0]!];
-          if (!el) return;
+          if (!el || isGroup(el) || isLocked(s.doc, el.id)) return;
           s.beginGesture();
           start({ kind: 'resize', id: el.id, handle, start: world, rect: elementRect(el), ratio: el.type === 'image' });
           return;
@@ -270,18 +277,20 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
           e.preventDefault();
           return;
         }
-        if (elId) {
+        if (elId && s.doc.elements[elId]) {
+          // Dentro de un grupo, el clic elige el grupo (o el nivel en el que ya se está trabajando).
+          const pick = selectableFor(s.doc, elId, s.selection);
           let sel = s.selection;
           if (e.shiftKey) {
-            sel = toggle(sel, elId);
+            sel = toggle(sel, pick);
             s.setSelection(sel);
-            if (!sel.includes(elId)) return;
-          } else if (!sel.includes(elId)) {
-            sel = [elId];
+            if (!sel.includes(pick)) return;
+          } else if (!sel.includes(pick)) {
+            sel = [pick];
             s.setSelection(sel);
           }
           const origins = new Map<string, Point>();
-          for (const id of sel) {
+          for (const id of movableIds(s.doc, sel)) {
             const el = s.doc.elements[id];
             if (el) origins.set(id, { x: el.positionX, y: el.positionY });
           }
@@ -365,8 +374,8 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
         g.current = world;
         const box = rectFromPoints(g.start, world);
         const hits = Object.values(s.doc.elements)
-          .filter((el) => rectsIntersect(box, elementRect(el)))
-          .map((el) => el.id);
+          .filter((el) => !isGroup(el) && !isHidden(s.doc, el.id) && !isLocked(s.doc, el.id) && rectsIntersect(box, elementRect(el)))
+          .map((el) => selectableFor(s.doc, el.id, []));
         s.setSelection([...new Set([...g.base, ...hits])]);
         setPreview({ ...g });
         return;
@@ -483,7 +492,14 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
     const elId = target.closest('[data-el]')?.getAttribute('data-el');
     if (elId) {
       const el = s.doc.elements[elId];
-      if (el && isTextual(el)) {
+      if (!el) return;
+      // Como en Figma: el primer doble clic entra al grupo; el siguiente edita el texto.
+      const deeper = drillDown(s.doc, elId, s.selection);
+      if (deeper) {
+        s.setSelection([deeper]);
+        return;
+      }
+      if (isTextual(el)) {
         s.setSelection([elId]);
         s.setEditing(elId);
       }
@@ -514,6 +530,15 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
       }
       if (mod && key === 'y') return void (e.preventDefault(), s.redo());
       if (mod && key === 'd') return void (e.preventDefault(), s.duplicateSelection());
+      if (mod && key === 'g') return void (e.preventDefault(), e.shiftKey ? s.ungroupSelection() : s.groupSelection());
+      if (mod && (e.code === 'BracketRight' || key === ']' || key === '}')) {
+        return void (e.preventDefault(), s.reorderSelection(e.shiftKey ? 'front' : 'forward'));
+      }
+      if (mod && (e.code === 'BracketLeft' || key === '[' || key === '{')) {
+        return void (e.preventDefault(), s.reorderSelection(e.shiftKey ? 'back' : 'backward'));
+      }
+      if (mod && e.shiftKey && key === 'h') return void (e.preventDefault(), s.toggleHidden(s.selection));
+      if (mod && e.shiftKey && key === 'l') return void (e.preventDefault(), s.toggleLocked(s.selection));
       if (mod && key === 'a') return void (e.preventDefault(), s.selectAll());
       if (mod && (key === '=' || key === '+')) return void (e.preventDefault(), s.controls?.zoomBy(1.2));
       if (mod && key === '-') return void (e.preventDefault(), s.controls?.zoomBy(1 / 1.2));
@@ -544,7 +569,7 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
         const step = e.shiftKey ? 10 : 1;
         const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
         const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
-        s.patchElements(s.selection, (el) => ({ positionX: el.positionX + dx, positionY: el.positionY + dy }));
+        s.patchElements(movableIds(s.doc, s.selection), (el) => ({ positionX: el.positionX + dx, positionY: el.positionY + dy }));
         return;
       }
       if ((key === 'i' || key === 'u') && !e.altKey) {
@@ -654,7 +679,10 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
 
   const editingEl = editingId ? doc.elements[editingId] : undefined;
   const single = selection.length === 1 ? doc.elements[selection[0]!] : undefined;
-  const selectedElements = selection.map((id) => doc.elements[id]).filter((x): x is CanvasElement => !!x);
+  const selectedElements = selection
+    .map((id) => doc.elements[id])
+    .filter((x): x is CanvasElement => !!x && !isHidden(doc, x.id));
+  const visible = sorted.filter((el) => !isGroup(el) && !isHidden(doc, el.id));
   const groupRect = selectedElements.length > 1 ? unionRect(selectedElements.map(elementRect)) : null;
   const cursor = preview?.kind === 'pan' ? 'grabbing' : spaceDown ? 'grab' : CURSORS[tool];
   const gridSize = 22 * view.zoom;
@@ -701,8 +729,8 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
         )}
         <ConnectionsLayer connections={doc.connections} elements={doc.elements} selected={selectedSet} />
         {ctx &&
-          sorted.map((el) => (
-            <ElementView key={el.id} el={el} editing={el.id === editingId} projectId={ctx.projectId} />
+          visible.map((el) => (
+            <ElementView key={el.id} el={el} editing={el.id === editingId} projectId={ctx.projectId} locked={isLocked(doc, el.id)} />
           ))}
         {preview && <GesturePreview g={preview} />}
       </div>
@@ -713,7 +741,7 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
           <SelectionBox key={el.id} rect={elementRect(el)} view={view} dashed={selectedElements.length > 1} />
         ))}
         {groupRect && <SelectionBox rect={groupRect} view={view} />}
-        {single && !editingId && tool === 'select' && (
+        {single && !editingId && tool === 'select' && !isGroup(single) && !isLocked(doc, single.id) && !isHidden(doc, single.id) && (
           <Handles rect={elementRect(single)} view={view} handles={single.type === 'text' ? ['e', 'w'] : HANDLES} />
         )}
         {preview?.kind === 'marquee' && <Marquee g={preview} view={view} />}
@@ -721,7 +749,7 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
 
       {editingEl && <FormatBar rect={elementRect(editingEl)} view={view} />}
 
-      {loaded && sorted.length === 0 && !preview && (
+      {loaded && visible.length === 0 && !preview && (
         <div className="canvas__hint" aria-hidden>
           <p className="canvas__hint-title">Tu lienzo está listo</p>
           <p>
@@ -759,7 +787,7 @@ function ConnectionsLayer({
       {Object.values(connections).map((c) => {
         const a = elements[c.sourceElementId];
         const b = elements[c.targetElementId];
-        if (!a || !b) return null;
+        if (!a || !b || isHidden({ elements, connections }, a.id) || isHidden({ elements, connections }, b.id)) return null;
         const p = c.properties as ConnectionProps;
         const ra = elementRect(a);
         const rb = elementRect(b);

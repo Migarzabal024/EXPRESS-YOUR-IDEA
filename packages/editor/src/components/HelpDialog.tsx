@@ -40,6 +40,15 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose(): void }
           </p>
         </section>
         <section>
+          <h3 className="help__title">Capas y grupos</h3>
+          <p>
+            En el panel <strong>Capas</strong> ves todo lo del lienzo: lo de arriba queda adelante.
+            Arrastra una capa para ponerla encima o debajo de otra. <kbd>Ctrl</kbd> + <kbd>G</kbd>{' '}
+            agrupa lo seleccionado; con <strong>doble clic</strong> entras al grupo para editar una
+            parte. El ojo oculta una capa y el candado la bloquea para que no se mueva.
+          </p>
+        </section>
+        <section>
           <h3 className="help__title">Copiar o llevar un proyecto a otra computadora</h3>
           <p>
             Copia la carpeta del proyecto completa (por ejemplo, a un pendrive o a OneDrive). En la
