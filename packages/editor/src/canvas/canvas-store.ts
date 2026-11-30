@@ -9,6 +9,17 @@ import {
   type ToolStyle,
   type View,
 } from './model';
+import {
+  ancestorsOf,
+  isGroup,
+  isHidden,
+  isLocked,
+  moveLayers,
+  normalize,
+  reorder,
+  topmostOnly,
+  withDescendants,
+} from './layers';
 
 export interface CanvasContext {
   folderPath: string;
@@ -71,8 +82,17 @@ interface CanvasState {
   duplicateSelection(): void;
   copySelection(): void;
   paste(offset?: number): void;
-  reorderSelection(where: 'front' | 'back'): void;
+  reorderSelection(where: 'front' | 'back' | 'forward' | 'backward'): void;
   selectAll(): void;
+  /** Agrupa lo seleccionado (Ctrl+G). */
+  groupSelection(): void;
+  /** Separa los grupos seleccionados (Ctrl+Mayús+G). */
+  ungroupSelection(): void;
+  /** Panel de capas: mover encima, debajo o dentro de otra capa. */
+  moveLayers(ids: string[], targetId: string, position: 'above' | 'below' | 'inside'): void;
+  toggleHidden(ids: string[]): void;
+  toggleLocked(ids: string[]): void;
+  renameLayer(id: string, name: string): void;
   /** Ajusta la altura al contenido sin crear un paso de historial. */
   syncHeight(id: string, height: number): void;
   bumpAssets(): void;
@@ -138,7 +158,9 @@ export function makeElement(
   };
 }
 
-const withoutIds = (doc: Doc, ids: Set<string>): Doc => {
+const withoutIds = (doc: Doc, selected: Set<string>): Doc => {
+  // Eliminar un grupo elimina también todo lo que contiene.
+  const ids = new Set([...withDescendants(doc, selected), ...[...selected].filter((id) => doc.connections[id])]);
   const elements = { ...doc.elements };
   const connections = { ...doc.connections };
   for (const id of ids) {
@@ -216,7 +238,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
 
     commit: (mutate) => {
       const base = get().doc;
-      const next = touch(base, mutate(base));
+      const next = touch(base, normalize(mutate(base)));
       if (next !== base) pushHistory(base, next);
     },
 
@@ -224,7 +246,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
 
     updateDuringGesture: (mutate) => {
       const prev = get().doc;
-      set({ doc: touch(prev, mutate(prev)), version: get().version + 1 });
+      set({ doc: touch(prev, normalize(mutate(prev))), version: get().version + 1 });
     },
 
     endGesture: () => {
@@ -328,9 +350,9 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
 
     copySelection: () => {
       const { selection, doc } = get();
-      const elements = selection.map((id) => doc.elements[id]).filter((e): e is CanvasElement => !!e);
+      const ids = withDescendants(doc, selection);
+      const elements = [...ids].map((id) => doc.elements[id]!).filter(Boolean);
       if (elements.length === 0) return;
-      const ids = new Set(elements.map((e) => e.id));
       const connections = Object.values(doc.connections).filter(
         (c) => ids.has(c.sourceElementId) && ids.has(c.targetElementId),
       );
@@ -343,13 +365,18 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
       const idMap = new Map<string, string>();
       let z = maxZ(get().doc);
       const now = nowIso();
+      for (const el of clipboard.elements) idMap.set(el.id, newId());
+      const current = get().doc;
       const elements = [...clipboard.elements]
         .sort((a, b) => a.zIndex - b.zIndex)
         .map((el) => {
-          const id = newId();
-          idMap.set(el.id, id);
+          const id = idMap.get(el.id)!;
+          const parent = el.parentGroupId
+            ? (idMap.get(el.parentGroupId) ?? (current.elements[el.parentGroupId] ? el.parentGroupId : null))
+            : null;
           return {
             ...el,
+            parentGroupId: parent,
             id,
             workspaceId: ctx.workspaceId,
             positionX: el.positionX + offset,
@@ -372,7 +399,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
       }));
       // Pegar otra vez desplaza un poco más, como en otras apps de diseño.
       set({
-        selection: elements.map((e) => e.id),
+        selection: topmostOnly(get().doc, elements.map((e) => e.id)),
         clipboard: { elements: elements, connections },
       });
     },
@@ -385,23 +412,83 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
     },
 
     reorderSelection: (where) => {
-      const { selection, doc } = get();
-      const ids = selection.filter((id) => doc.elements[id]);
-      if (ids.length === 0) return;
-      const sorted = Object.values(doc.elements).sort((a, b) => a.zIndex - b.zIndex);
-      const selected = sorted.filter((e) => ids.includes(e.id));
-      const rest = sorted.filter((e) => !ids.includes(e.id));
-      const order = where === 'front' ? [...rest, ...selected] : [...selected, ...rest];
-      get().commit((d) => {
-        const elements = { ...d.elements };
-        order.forEach((el, i) => {
-          if (el.zIndex !== i + 1) elements[el.id] = { ...el, zIndex: i + 1 };
-        });
-        return { ...d, elements };
-      });
+      const { selection } = get();
+      get().commit((d) => reorder(d, selection, where));
     },
 
-    selectAll: () => set({ selection: Object.keys(get().doc.elements) }),
+    groupSelection: () => {
+      const { selection, doc, ctx } = get();
+      const ids = topmostOnly(doc, selection.filter((id) => doc.elements[id]));
+      if (!ctx || ids.length < 2) return;
+      // El grupo nuevo queda donde estaba la capa de más arriba, dentro de su mismo padre.
+      const topmost = ids.reduce((a, b) => (doc.elements[a]!.zIndex >= doc.elements[b]!.zIndex ? a : b));
+      const parent = doc.elements[topmost]!.parentGroupId ?? null;
+      const n = Object.values(doc.elements).filter(isGroup).length + 1;
+      const group = makeElement('group', { x: 0, y: 0, w: 1, h: 1 }, { name: `Grupo ${n}` }, doc.elements[topmost]!.zIndex, ctx.workspaceId);
+      group.parentGroupId = parent;
+      get().commit((d) => {
+        const elements = { ...d.elements, [group.id]: group };
+        for (const id of ids) elements[id] = { ...elements[id]!, parentGroupId: group.id };
+        return { ...d, elements };
+      });
+      set({ selection: [group.id], editingId: null });
+    },
+
+    ungroupSelection: () => {
+      const { selection, doc } = get();
+      const groups = selection.filter((id) => isGroup(doc.elements[id]));
+      if (groups.length === 0) return;
+      const freed: string[] = [];
+      get().commit((d) => {
+        let next = d;
+        for (const gid of groups) {
+          const g = next.elements[gid];
+          if (!g) continue;
+          const kids = Object.values(next.elements).filter((e) => e.parentGroupId === gid).map((e) => e.id);
+          freed.push(...kids);
+          // Los hijos ocupan el lugar del grupo, en el mismo orden.
+          next = moveLayers(next, kids, gid, 'below');
+          const elements = { ...next.elements };
+          delete elements[gid];
+          next = { ...next, elements };
+        }
+        return next;
+      });
+      set({ selection: freed.filter((id) => get().doc.elements[id]) });
+    },
+
+    moveLayers: (ids, targetId, position) => {
+      get().commit((d) => moveLayers(d, ids, targetId, position));
+    },
+
+    toggleHidden: (ids) => {
+      const doc = get().doc;
+      const valid = ids.filter((id) => doc.elements[id]);
+      if (!valid.length) return;
+      const hide = !valid.every((id) => doc.elements[id]!.properties['hidden']);
+      get().patchProps(valid, { hidden: hide });
+      if (hide) set({ selection: get().selection.filter((id) => !valid.includes(id)) });
+    },
+
+    toggleLocked: (ids) => {
+      const doc = get().doc;
+      const valid = ids.filter((id) => doc.elements[id]);
+      if (!valid.length) return;
+      const lock = !valid.every((id) => doc.elements[id]!.properties['locked']);
+      get().patchProps(valid, { locked: lock });
+    },
+
+    renameLayer: (id, name) => {
+      const el = get().doc.elements[id];
+      if (!el || (el.properties['name'] ?? '') === name.trim()) return;
+      get().patchProps([id], { name: name.trim() || undefined });
+    },
+
+    selectAll: () => {
+      const doc = get().doc;
+      const visible = Object.keys(doc.elements).filter((id) => !isHidden(doc, id) && !isLocked(doc, id));
+      set({ selection: topmostOnly(doc, visible) });
+    },
 
     bumpAssets: () => set({ assetsVersion: get().assetsVersion + 1 }),
     setControls: (controls) => set({ controls }),
@@ -411,7 +498,9 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
       const el = doc.elements[id];
       if (!el) return;
       const updated = { ...el, height: Math.round(height), updatedAt: nowIso() };
-      set({ doc: { ...doc, elements: { ...doc.elements, [id]: updated } }, version: version + 1 });
+      const next = { ...doc, elements: { ...doc.elements, [id]: updated } };
+      // Si está dentro de un grupo, el recuadro del grupo también cambia.
+      set({ doc: ancestorsOf(next, id).length ? touch(doc, normalize(next)) : next, version: version + 1 });
     },
   };
 });

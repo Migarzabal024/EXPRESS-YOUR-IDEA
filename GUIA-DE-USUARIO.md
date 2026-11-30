@@ -69,6 +69,26 @@ Cada espacio de trabajo tiene un lienzo sin límites. En la barra de arriba est�
   **Ctrl + C / Ctrl + V** copia y pega.
 - Todo se **guarda solo** mientras trabajas (arriba a la derecha dice «Guardado»).
 
+## Capas y grupos
+
+Como en Figma o Photoshop, cada cosa del lienzo es una **capa**: lo que está más arriba en la
+lista queda adelante. El panel **Capas** está a la izquierda.
+
+- **Elegir:** clic en una capa la selecciona en el lienzo (Mayús o Ctrl + clic para varias).
+- **Poner algo encima o debajo:** arrastra la capa en el panel hacia arriba o hacia abajo. También:
+  **Ctrl + ]** sube una capa, **Ctrl + [** la baja, **Ctrl + Mayús + ]** la trae al frente y
+  **Ctrl + Mayús + [** la manda al fondo.
+- **Agrupar:** selecciona varias cosas y presiona **Ctrl + G** (o el botón de agrupar del panel).
+  El grupo se mueve como una sola pieza. Los grupos pueden contener otros grupos.
+- **Editar una parte del grupo:** haz **doble clic** sobre ella en el lienzo; otro doble clic edita
+  su texto. **Ctrl + Mayús + G** desagrupa.
+- **Meter o sacar del grupo:** arrastra la capa en el panel sobre el grupo (queda adentro) o fuera
+  de él.
+- **Renombrar:** doble clic sobre el nombre de la capa.
+- **Ocultar** (ojo) o **bloquear** (candado): lo oculto no se ve; lo bloqueado se ve pero no se
+  puede mover ni seleccionar en el lienzo (útil para fondos). Ocultar o bloquear un grupo afecta a
+  todo su contenido.
+
 ## Buscar
 
 - En la pantalla principal, **Ctrl + F** busca entre tus proyectos por nombre o descripción.

@@ -1,6 +1,6 @@
 {
   "name": "express-your-idea",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Pizarra digital local-first para capturar, organizar y desarrollar ideas.",

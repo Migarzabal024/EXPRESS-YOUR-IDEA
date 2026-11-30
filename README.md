@@ -199,6 +199,9 @@ También puedes **arrastrar** imágenes y audios desde una carpeta al lienzo, o 
 | Copiar / pegar | **Ctrl + C** / **Ctrl + V** |
 | Buscar dentro del proyecto | **Ctrl + F** (clic en un resultado y el lienzo te lleva hasta él) |
 | Separar en espacios | **+** en «Espacios de trabajo», a la izquierda |
+| Agrupar / desagrupar | **Ctrl + G** / **Ctrl + Mayús + G** |
+| Poner encima o debajo | Arrastrar en el panel **Capas**, o **Ctrl + ]** / **Ctrl + [** |
+| Ocultar / bloquear | Ojo y candado en el panel **Capas** |
 
 ### 5. Tu trabajo se guarda solo
 
@@ -216,7 +219,7 @@ botón **?** muestra una ayuda rápida.
 | 1. Fundamentos | Monorepo, Electron seguro, SQLite con migraciones, gestión de proyectos y espacios, búsqueda de proyectos (exacta y por color), buscador interno por proyecto, tema claro/oscuro, ayuda, instalador de Windows | ✅ Terminada |
 | 2. Lienzo | Lienzo infinito con zoom y desplazamiento, selección, mover y redimensionar, textos y notas con formato (negrita, cursiva, subrayado, resaltado), rectángulos y círculos con texto, deshacer/rehacer, guardado automático | ✅ Terminada |
 | 3. Contenido visual | ✅ Imágenes, audio con reproductor, dibujo libre, resaltador, flechas que relacionan elementos, colores, panel de recursos. Pendiente: rotación y guías inteligentes | En curso |
-| 4. Organización | Páginas, marcos y contenedores, grupos, panel de capas, panel de propiedades | Planificada |
+| 4. Organización | ✅ Panel de capas, grupos y subgrupos, ocultar y bloquear, panel de propiedades. Pendiente: páginas, marcos y contenedores | En curso |
 | 5. Persistencia, audio y exportación | Guardado automático, copias de respaldo, audio, exportar a PDF e imagen, formato portable `.eyi` | Planificada |
 | 6. Versión web | La misma app en el navegador, para que otras personas la usen o la descarguen | Planificada |
 | 7. Calidad y entrega | Firma de código, actualizaciones automáticas, pruebas en Windows | Planificada |
@@ -292,6 +295,21 @@ buscador interno, el lienzo se centra en ese elemento.
 |---|---|---|
 | ![Texto con negrita y resaltado](docs/images/15-texto-con-formato.png) | ![Cambiar el color de una nota](docs/images/16-colores-y-propiedades.png) | ![Reproductor de audio en el lienzo](docs/images/17-audio.png) |
 
+### Capas y grupos
+
+Como en Figma o Photoshop: cada cosa del lienzo es una capa en el panel **Capas** (a la
+izquierda), ordenada de adelante hacia atrás.
+
+- **Arrastrar en el panel** para poner algo encima o debajo de otra cosa, o meterlo dentro de un grupo.
+- **Agrupar** (Ctrl+G) y **desagrupar** (Ctrl+Mayús+G); grupos dentro de grupos.
+- Clic selecciona el grupo entero; **doble clic** entra al grupo para editar una sola parte.
+- **Renombrar** (doble clic en el nombre), **ocultar** (ojo) y **bloquear** (candado: se ve pero no se mueve).
+- Subir y bajar capas con Ctrl+] y Ctrl+[ (con Mayús: al frente y al fondo).
+
+<p align="center">
+  <img src="docs/images/19-capas-y-grupos.png" alt="Panel de capas con un grupo abierto y una de sus partes seleccionada" width="760" />
+</p>
+
 ### Espacio de trabajo
 
 Cuatro sectores, como define el MVP: **barra lateral** (buscador, espacios, tipo de lienzo y
@@ -324,7 +342,7 @@ npm run dev        # abre la app en modo desarrollo
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Abre la aplicación con recarga en caliente (la primera vez descarga Electron, unos 100 MB) |
-| `npm test` | Ejecuta las pruebas (71 pruebas: proyectos, base de datos, lienzo, recursos, búsqueda, filtros, geometría, errores) |
+| `npm test` | Ejecuta las pruebas (82 pruebas: proyectos, base de datos, lienzo, capas y grupos, recursos, búsqueda, filtros, geometría, errores) |
 | `npm run typecheck` | Verifica los tipos de TypeScript en todo el monorepo |
 | `npm run build` | Compila la aplicación |
 | `npm run dist:win` | Genera el instalador de Windows en `apps/desktop/release/` |

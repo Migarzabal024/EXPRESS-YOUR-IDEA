@@ -1,4 +1,4 @@
-import { ArrowDownToLine, ArrowUpToLine, Copy, Trash2, Settings2 } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpToLine, Copy, Group, Trash2, Settings2, Ungroup } from 'lucide-react';
 import type { CanvasElement } from '@eyi/core';
 import { useCanvasStore } from './canvas-store';
 import {
@@ -14,11 +14,12 @@ import {
   type ShapeProps,
 } from './model';
 
-type Kind = 'text' | 'note' | 'box' | 'arrow' | 'pen' | 'highlighter' | 'image' | 'audio' | 'connection' | 'other';
+type Kind = 'text' | 'note' | 'box' | 'arrow' | 'pen' | 'highlighter' | 'image' | 'audio' | 'group' | 'connection' | 'other';
 
 function kindOf(el: CanvasElement): Kind {
   if (el.type === 'shape') return (el.properties as unknown as ShapeProps).shape === 'arrow' ? 'arrow' : 'box';
   if (el.type === 'drawing') return 'pen';
+  if (el.type === 'group') return 'group';
   if (['text', 'note', 'highlighter', 'image', 'audio'].includes(el.type)) return el.type as Kind;
   return 'other';
 }
@@ -32,6 +33,7 @@ const KIND_LABEL: Record<Kind, string> = {
   highlighter: 'Resaltado',
   image: 'Imagen',
   audio: 'Audio',
+  group: 'Grupo',
   connection: 'Conexión',
   other: 'Elemento',
 };
@@ -141,6 +143,8 @@ export function PropertiesPanel() {
           <li><kbd>Ctrl</kbd> + rueda: zoom</li>
           <li><kbd>Ctrl Z</kbd> deshacer · <kbd>Ctrl Y</kbd> rehacer</li>
           <li><kbd>Ctrl D</kbd> duplicar · <kbd>Supr</kbd> eliminar</li>
+          <li><kbd>Ctrl G</kbd> agrupar · <kbd>Ctrl Mayús G</kbd> desagrupar</li>
+          <li><kbd>Ctrl ]</kbd> subir capa · <kbd>Ctrl [</kbd> bajar capa</li>
           <li><kbd>Mayús 1</kbd> ver todo</li>
         </ul>
       </section>
@@ -276,7 +280,11 @@ export function PropertiesPanel() {
           </Row>
         )}
 
-        {elements.length === 1 && first && (
+        {kind === 'group' && elements.length === 1 && (
+          <p className="panel__hint">Doble clic sobre el grupo en el lienzo para entrar y editar sus partes. En el panel Capas puedes renombrarlo, ocultarlo o bloquearlo.</p>
+        )}
+
+        {elements.length === 1 && first && first.type !== 'group' && (
           <Row label="Posición y tamaño">
             <div className="numfields">
               <NumberField label="X" value={first.positionX} onChange={(v) => s().patchElements(ids, () => ({ positionX: v }))} />
@@ -304,6 +312,16 @@ export function PropertiesPanel() {
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => s().duplicateSelection()} title="Duplicar (Ctrl+D)">
               <Copy size={14} aria-hidden /> Duplicar
             </button>
+            {elements.length >= 2 && (
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => s().groupSelection()} title="Agrupar (Ctrl+G)">
+                <Group size={14} aria-hidden /> Agrupar
+              </button>
+            )}
+            {elements.some((e) => e.type === 'group') && (
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => s().ungroupSelection()} title="Desagrupar (Ctrl+Mayús+G)">
+                <Ungroup size={14} aria-hidden /> Desagrupar
+              </button>
+            )}
           </>
         )}
         <button type="button" className="btn btn--ghost btn--sm prop-actions__danger" onClick={() => s().deleteSelection()} title="Eliminar (Supr)">
