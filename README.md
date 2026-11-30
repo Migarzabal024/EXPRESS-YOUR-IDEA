@@ -13,14 +13,16 @@
   <img src="docs/images/09-espacio-de-trabajo.png" alt="Lienzo de Express Your Idea con notas, formas relacionadas por flechas, dibujo, imagen, audio y texto con formato" width="880" />
 </p>
 
+<h2 align="center">⬇️ <a href="https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases/download/v0.2.0/ExpressYourIdea-Setup-0.2.0.exe">Descargar aquí la aplicación</a></h2>
+
 <p align="center">
-  <a href="https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases/latest/download/ExpressYourIdea-Setup.exe"><strong>⬇️ Descargar instalador para Windows</strong></a>
-  &nbsp;&nbsp;|&nbsp;&nbsp;
-  <a href="https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases/latest/download/ExpressYourIdea-Windows-portable.zip">Versión portable (sin instalar)</a>
-  &nbsp;&nbsp;|&nbsp;&nbsp;
+  Instalador para <strong>Windows 10 y 11</strong> · versión 0.2.0 · gratis · funciona sin internet<br />
   <a href="#instalar">Cómo instalarla, paso a paso</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases/download/v0.2.0/ExpressYourIdea-0.2.0-Windows-portable.zip">Versión portable (sin instalar)</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases">Todas las versiones</a>
 </p>
-<p align="center"><sub>Windows 10 u 11 · gratis · funciona sin internet</sub></p>
 
 ---
 
@@ -61,8 +63,8 @@ Windows 7 y 8 no son compatibles.
 
 ### Paso 1: descargar el instalador
 
-1. Haz clic en **[⬇️ Descargar instalador para Windows](https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases/latest/download/ExpressYourIdea-Setup.exe)**.
-   Se descarga el archivo **ExpressYourIdea-Setup.exe** (unos 130 MB). Según tu conexión, puede
+1. Haz clic en **[⬇️ Descargar instalador para Windows](https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases/download/v0.2.0/ExpressYourIdea-Setup-0.2.0.exe)**.
+   Se descarga el archivo **ExpressYourIdea-Setup-0.2.0.exe** (unos 125 MB). Según tu conexión, puede
    tardar unos minutos.
 2. Es posible que el navegador muestre un aviso porque el archivo **no se descarga
    habitualmente**. Es normal con programas nuevos. Para conservarlo:
@@ -78,7 +80,7 @@ Windows 7 y 8 no son compatibles.
 ### Paso 2: abrir el instalador
 
 1. Abre la carpeta **Descargas** (presiona **Windows + E** y elige **Descargas** a la izquierda).
-2. Haz **doble clic** en **ExpressYourIdea-Setup.exe**.
+2. Haz **doble clic** en **ExpressYourIdea-Setup-0.2.0.exe**.
 3. Windows puede mostrar una ventana azul que dice **«Windows protegió su PC»**. Aparece porque
    la app todavía no tiene una firma digital paga, no porque tenga un problema:
    1. Haz clic en el texto **Más información**.
@@ -106,8 +108,8 @@ Tus proyectos se guardan en **Documentos › Express Your Idea**.
 
 Útil si no quieres instalar nada o quieres llevarla en un pendrive.
 
-1. Descarga la **[versión portable](https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases/latest/download/ExpressYourIdea-Windows-portable.zip)**
-   (archivo **.zip**, unos 160 MB).
+1. Descarga la **[versión portable](https://github.com/Migarzabal024/EXPRESS-YOUR-IDEA/releases/download/v0.2.0/ExpressYourIdea-0.2.0-Windows-portable.zip)**
+   (archivo **.zip**, unos 157 MB).
 2. En **Descargas**, haz **clic derecho** sobre el zip → **Extraer todo…** → **Extraer**.
 3. Abre la carpeta **Express Your Idea** que se creó y haz doble clic en
    **Express Your Idea.exe**. Si aparece «Windows protegió su PC», sigue el paso 2.3.
@@ -335,6 +337,8 @@ npm run dev        # abre la app en modo desarrollo
    las novedades y haz clic en **Publish release**.
 3. GitHub arma solo el instalador `.exe` y el zip portable en una computadora con Windows y los
    adjunta a esa versión en unos 10 minutos (se puede seguir en la pestaña **Actions**).
+4. En este README, cambia `0.2.0` por la versión nueva en los enlaces de descarga (botón
+   principal y sección «Instalar»).
 
 Todos los detalles (estructura, seguridad, formato de proyecto, instalador) están en la
 [Guía de desarrollo](docs/DESARROLLO.md).
