@@ -5,11 +5,15 @@ import { ProjectService } from '@eyi/core';
 import { NodeFileSystem, SqliteAppRegistry, SqliteProjectRepository } from '@eyi/storage-sqlite';
 import { applyTheme, registerIpc } from './ipc';
 import { PathGuard } from './path-guard';
+import { AssetRoots, handleAssetProtocol, registerAssetScheme } from './asset-protocol';
 import { logError, logFilePath } from './logger';
 import { friendlyMessage } from '@eyi/core';
 
 const isDev = !app.isPackaged && Boolean(process.env['ELECTRON_RENDERER_URL']);
 let registry: SqliteAppRegistry | null = null;
+
+// El esquema de recursos debe declararse antes de que la app esté lista.
+registerAssetScheme();
 
 function isTrustedUrl(url: string): boolean {
   const devUrl = process.env['ELECTRON_RENDERER_URL'];
@@ -87,7 +91,9 @@ async function bootstrap(): Promise<void> {
   guard.allow(settings.defaultStoragePath);
   guard.allow(defaultStoragePath);
 
-  registerIpc(service, guard, isTrustedSender);
+  const roots = new AssetRoots();
+  handleAssetProtocol(roots);
+  registerIpc(service, guard, roots, isTrustedSender);
   createWindow();
 }
 

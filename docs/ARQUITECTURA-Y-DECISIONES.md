@@ -3,7 +3,7 @@
 Registro de las decisiones de producto y técnicas tomadas hasta ahora, y de las que quedan
 por cerrar. Se actualiza en cada etapa.
 
-Actualizado: 16/11/2026 (Etapa 1 + búsqueda + instalador para terceros)
+Actualizado: 30/11/2026 (Etapa 2: lienzo funcional con todas las herramientas)
 
 ## Decisiones de producto
 
@@ -50,6 +50,23 @@ Actualizado: 16/11/2026 (Etapa 1 + búsqueda + instalador para terceros)
   palabra («diseno» → «Rediseño»). En el buscador interno se encuentran palabras que empiezan con
   lo escrito («dise» → «diseño», pero no «Rediseño»), que es lo que permite el índice.
 
+### Lienzo (Etapa 2)
+
+- Todas las herramientas de la barra funcionan: seleccionar, mano, texto, nota, rectángulo,
+  círculo, flecha, dibujo, resaltador, imagen y audio.
+- Tras crear un texto, nota, figura o flecha se vuelve a la herramienta de selección (como en
+  Figma); dibujo y resaltador quedan activos para seguir trazando.
+- Flecha arrastrada de un elemento a otro = **conexión** (tabla `connection`), que sigue a los
+  elementos y sale del borde de cada figura (rectángulo o elipse). En el vacío = flecha suelta
+  (elemento `shape` con `shape: 'arrow'`).
+- Texto dentro de notas y figuras: doble clic o Enter. Formato: negrita, cursiva, subrayado y
+  resaltado amarillo, con barra flotante y atajos.
+- Imágenes y audios: botón, tecla, arrastrar desde el explorador o pegar. Se copian a
+  `assets/images` y `assets/audio` del proyecto y quedan en el panel Recursos.
+- Guardado automático 500 ms después del último cambio (y al cambiar de espacio o cerrar);
+  la posición de la vista y el zoom también se guardan por espacio.
+- En modo páginas se muestra una hoja A4 de referencia; las páginas múltiples son de la Etapa 4.
+
 ## Decisiones técnicas
 
 - Monorepo con npm workspaces: `packages/core` (dominio, casos de uso, contrato `EyiApi`),
@@ -75,11 +92,32 @@ Actualizado: 16/11/2026 (Etapa 1 + búsqueda + instalador para terceros)
 - Electron 45 descarga su binario la primera vez que se usa (`npm run dev`), no en `npm install`.
 - Instalador: electron-builder + NSIS (`npm run dist:win`). Nativo en Windows; desde Linux
   requiere Wine con soporte de 32 bits. `publish: null` hasta configurar actualizaciones.
-- Texto enriquecido: textos y notas se mostrarán como HTML real (Tiptap) sincronizado sobre el
-  lienzo Konva. PDF vía `printToPDF`, con el texto como texto real. Tiptap deberá guardar también
-  `plainText` para el índice.
-- Deshacer y rehacer basados en comandos desde la Etapa 2; los mismos comandos habilitan una
-  sincronización futura.
+- **Lienzo con HTML + SVG en lugar de Konva** (cambio respecto del MVP): un contenedor con
+  `transform: translate() scale()` aplica zoom y desplazamiento; cada elemento es un `div`
+  posicionado en coordenadas del lienzo; trazos, flechas y conexiones son SVG. Ventajas: texto
+  enriquecido real y editable (contenteditable) sin sincronizar capas, reproductor de audio
+  nativo, accesibilidad, y un PDF futuro con `printToPDF` donde el texto sigue siendo texto.
+  Selección y manijas se dibujan en una capa de pantalla para que tengan tamaño fijo.
+- **Texto enriquecido sin Tiptap**: `contenteditable` + `execCommand` para el formato básico del
+  MVP. Al guardar y al mostrar, el HTML pasa por `sanitizeHtml` (lista blanca: b, i, u, br,
+  div, span con color de fondo). Se guarda `html` y `plainText` (este último lo indexa la búsqueda).
+- **Audio sin WaveSurfer**: reproductor propio con `<audio>` (play/pausa, barra para adelantar,
+  tiempo). La forma de onda puede sumarse más adelante.
+- **Trazos dentro de `properties`** del elemento (`points`, `vw`, `vh`, `color`, `width`) en
+  lugar de la tabla `drawing_stroke`: un trazo = un elemento, más simple para historial y guardado.
+  La tabla queda sin uso por ahora.
+- Estado del lienzo en Zustand (`canvas-store.ts`). **Deshacer y rehacer por instantáneas**
+  inmutables del documento (hasta 200 pasos); un gesto completo (mover, redimensionar) es un
+  solo paso. Cada elemento modificado recibe un `updatedAt` nuevo y el guardado solo escribe esos
+  (así el índice de búsqueda no se rehace entero).
+- Guardado: `canvas:save` envía el documento completo del espacio; el repositorio hace la
+  diferencia (alta, cambio, baja) en una transacción.
+- Recursos: `assets:pickAndImport` (diálogo nativo en el proceso principal) y
+  `assets:importData` (arrastrar o pegar). Formatos y límites en `packages/core/src/domain/canvas-doc.ts`
+  (imágenes hasta 40 MB, audios hasta 300 MB).
+- Protocolo `eyi-asset://<idProyecto>/assets/...`: el proceso principal solo sirve archivos de
+  `assets/` de proyectos abiertos, con soporte de pedidos parciales (Range) para adelantar audios.
+  La interfaz nunca ve rutas del disco.
 - Seguridad: `contextIsolation` + `sandbox`, CSP estricta, validación con Zod en el proceso
   principal, `PathGuard` para rutas de proyecto, eliminar = papelera de Windows.
 - Diseño visual: papel con cuadrícula de puntos, tinta grafito, acento amarillo resaltador
@@ -89,10 +127,10 @@ Actualizado: 16/11/2026 (Etapa 1 + búsqueda + instalador para terceros)
 ## Hoja de ruta
 
 1. Fundamentos ✅ (búsqueda de proyectos, buscador interno, instalador para terceros)
-2. Lienzo (Konva, selección, zoom, textos/notas/formas, deshacer y rehacer; clic en resultado de
-   búsqueda → enfocar elemento)
-3. Contenido visual (imágenes, dibujo, resaltador, conectores, guías; panel de recursos con
-   filtros por tipo y color)
+2. Lienzo ✅ (selección, zoom, textos/notas/formas con formato, deshacer y rehacer, guardado
+   automático; clic en resultado de búsqueda → enfocar elemento)
+3. Contenido visual: imágenes, audio, dibujo, resaltador, conectores y panel de recursos ✅;
+   faltan rotación y guías inteligentes
 4. Organización (páginas, marcos y contenedores, grupos, capas, propiedades)
 5. Persistencia, audio y exportación (autoguardado, respaldos, WaveSurfer, PDF, imagen, `.eyi`)
 6. Versión web

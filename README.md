@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/02-proyectos.png" alt="Pantalla de proyectos de Express Your Idea" width="880" />
+  <img src="docs/images/09-espacio-de-trabajo.png" alt="Lienzo de Express Your Idea con notas, formas relacionadas por flechas, dibujo, imagen, audio y texto con formato" width="880" />
 </p>
 
 ---
@@ -36,8 +36,8 @@ Está pensada para que la use **cualquier persona**, sin conocimientos técnicos
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 1. Fundamentos | Monorepo, Electron seguro, SQLite con migraciones, gestión de proyectos y espacios, búsqueda de proyectos (exacta y por color), buscador interno por proyecto, tema claro/oscuro, ayuda, instalador de Windows | ✅ Terminada |
-| 2. Lienzo | Lienzo infinito, selección, zoom, textos y notas con formato (negrita, cursiva, subrayado, resaltado), formas, deshacer/rehacer | ⏭ Siguiente |
-| 3. Contenido visual | Imágenes, dibujo libre, resaltador, conectores, guías inteligentes, panel de recursos | Planificada |
+| 2. Lienzo | Lienzo infinito con zoom y desplazamiento, selección, mover y redimensionar, textos y notas con formato (negrita, cursiva, subrayado, resaltado), rectángulos y círculos con texto, deshacer/rehacer, guardado automático | ✅ Terminada |
+| 3. Contenido visual | ✅ Imágenes, audio con reproductor, dibujo libre, resaltador, flechas que relacionan elementos, colores, panel de recursos. Pendiente: rotación y guías inteligentes | En curso |
 | 4. Organización | Páginas, marcos y contenedores, grupos, panel de capas, panel de propiedades | Planificada |
 | 5. Persistencia, audio y exportación | Guardado automático, copias de respaldo, audio, exportar a PDF e imagen, formato portable `.eyi` | Planificada |
 | 6. Versión web | La misma app en el navegador, para que otras personas la usen o la descarguen | Planificada |
@@ -88,11 +88,37 @@ clave **dentro de ese proyecto**.
   <img src="docs/images/13-buscador-interno-resultado.png" alt="Buscador interno de un proyecto" width="880" />
 </p>
 
+### Lienzo
+
+Un lienzo sin límites donde cada herramienta de la barra superior funciona:
+
+| Herramienta | Qué hace |
+|---|---|
+| **Seleccionar** (V) | Elegir, mover, redimensionar con manijas, seleccionar varios con un recuadro |
+| **Mano** (H) | Moverse por el lienzo (también Espacio + arrastrar o la rueda del mouse) |
+| **Texto** (T) | Escribir en cualquier lugar, con negrita, cursiva, subrayado y resaltado |
+| **Nota** (N) | Notas adhesivas de 8 colores |
+| **Rectángulo y círculo** (R, O) | Figuras con relleno y borde de color y **texto adentro** |
+| **Flecha** (A) | Arrastrar de una idea a otra para **relacionarlas**: la flecha las sigue al moverlas. En el vacío, una flecha suelta |
+| **Dibujo** (P) | Trazo a mano alzada con mouse o lápiz digital, en colores y 3 grosores |
+| **Resaltador** (M) | Marcas transparentes encima de cualquier cosa |
+| **Imagen** (I) | Insertar imágenes (también arrastrando desde una carpeta o pegando con Ctrl+V) |
+| **Audio** (U) | Insertar audios y **reproducirlos** dentro del lienzo, con barra para adelantar |
+
+Además: colores y estilo en el panel de propiedades, traer al frente o enviar atrás, duplicar,
+copiar y pegar, deshacer y rehacer (Ctrl+Z / Ctrl+Y), zoom con Ctrl + rueda y «ver todo», y
+**guardado automático** medio segundo después de cada cambio. Al hacer clic en un resultado del
+buscador interno, el lienzo se centra en ese elemento.
+
+| Texto con formato | Colores y propiedades | Audio reproduciéndose |
+|---|---|---|
+| ![Texto con negrita y resaltado](docs/images/15-texto-con-formato.png) | ![Cambiar el color de una nota](docs/images/16-colores-y-propiedades.png) | ![Reproductor de audio en el lienzo](docs/images/17-audio.png) |
+
 ### Espacio de trabajo
 
-Cuatro sectores, como define el MVP: **barra lateral** (espacios, lienzo, recursos y buscador),
-**barra superior** (herramientas, deshacer/rehacer, zoom, guardado), **lienzo central** y
-**panel de propiedades**. Las herramientas del lienzo se activan en la Etapa 2.
+Cuatro sectores, como define el MVP: **barra lateral** (buscador, espacios, tipo de lienzo y
+recursos), **barra superior** (herramientas, deshacer/rehacer, zoom, estado de guardado),
+**lienzo central** y **panel de propiedades** de lo seleccionado.
 
 | Tema claro | Tema oscuro |
 |---|---|
@@ -130,7 +156,7 @@ npm run dev        # abre la app en modo desarrollo
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Abre la aplicación con recarga en caliente (la primera vez descarga Electron, unos 100 MB) |
-| `npm test` | Ejecuta las pruebas (50 pruebas: proyectos, base de datos, búsqueda, filtros, errores) |
+| `npm test` | Ejecuta las pruebas (71 pruebas: proyectos, base de datos, lienzo, recursos, búsqueda, filtros, geometría, errores) |
 | `npm run typecheck` | Verifica los tipos de TypeScript en todo el monorepo |
 | `npm run build` | Compila la aplicación |
 | `npm run dist:win` | Genera el instalador de Windows en `apps/desktop/release/` |
@@ -150,7 +176,8 @@ Todos los detalles (estructura, seguridad, formato de proyecto, instalador) est�
 | Base de datos | SQLite (better-sqlite3) + Drizzle ORM, búsqueda con FTS5 |
 | Validación | Zod |
 | Instalador | electron-builder (NSIS) |
-| Próximas etapas | Konva (lienzo), Tiptap (texto enriquecido), WaveSurfer.js (audio) |
+| Lienzo | HTML + SVG con transformación propia (zoom y desplazamiento), texto enriquecido nativo, reproductor de audio propio |
+| Recursos | Protocolo seguro `eyi-asset://` que sirve imágenes y audios del proyecto (con avance en audios) |
 
 ```
 EXPRESS-YOUR-IDEA/

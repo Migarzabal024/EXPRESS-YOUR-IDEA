@@ -101,6 +101,7 @@ export function ProjectSearchPanel({
 }: ProjectSearchPanelProps) {
   const api = useApi();
   const selectWorkspace = useAppStore((s) => s.selectWorkspace);
+  const requestFocus = useAppStore((s) => s.requestFocus);
   const notify = useAppStore((s) => s.notify);
 
   const [query, setQuery] = useState('');
@@ -162,7 +163,11 @@ export function ProjectSearchPanel({
 
   const choose = (hit: SearchHit) => {
     setSelected(hit.refId);
-    if (hit.workspaceId && workspaceName.has(hit.workspaceId)) selectWorkspace(hit.workspaceId);
+    if (hit.workspaceId && workspaceName.has(hit.workspaceId)) {
+      selectWorkspace(hit.workspaceId);
+      // Los elementos del lienzo, además, se centran y quedan seleccionados.
+      if (hit.kind === 'element') requestFocus(hit.workspaceId, hit.refId);
+    }
   };
 
   const searching = query.trim().length > 0;

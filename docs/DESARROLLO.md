@@ -124,10 +124,10 @@ los elementos guardan su texto buscable en `properties.plainText`, `title`, `cap
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 1. Fundamentos | Monorepo, Electron seguro, SQLite + migraciones, gestión de proyectos y espacios, búsqueda de proyectos (exacta, por color) y buscador interno por proyecto, tema claro/oscuro, esqueleto de 4 sectores | ✅ |
-| 2. Lienzo | Lienzo infinito (Konva), selección, movimiento, zoom, textos/notas (Tiptap) y formas, deshacer/rehacer por comandos | ⏭ siguiente |
-| 3. Contenido visual | Imágenes, rotación, dibujo libre, resaltador, conectores, guías inteligentes | |
+| 2. Lienzo | Lienzo infinito, selección, movimiento, zoom, textos/notas con formato y formas, deshacer/rehacer | ✅ |
+| 3. Contenido visual | Imágenes, audio, dibujo libre, resaltador, conectores ✅ · rotación y guías inteligentes pendientes | En curso |
 | 4. Organización | Páginas, marcos y contenedores, grupos, panel de capas, panel de propiedades | |
-| 5. Persistencia, audio y exportación | Guardado automático, copias de respaldo, audio (WaveSurfer), PDF, imagen, `.eyi` | |
+| 5. Persistencia y exportación | Guardado automático ✅ · copias de respaldo, PDF, imagen, `.eyi` pendientes | |
 | 6. Versión web | Adaptador de navegador, abrir e importar `.eyi` | |
 | 7. Calidad y entrega | Pruebas, manejo de errores, instalador, documentación de usuario | |
 

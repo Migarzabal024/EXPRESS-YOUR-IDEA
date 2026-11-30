@@ -1,8 +1,11 @@
+import { readFile } from 'node:fs/promises';
+import { basename } from 'node:path';
 import { BrowserWindow, dialog, ipcMain, nativeTheme, shell, type IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
 import {
   AppError,
   IPC,
+  extensionsFor,
   serializeError,
   type IpcChannel,
   type IpcResult,
@@ -10,6 +13,7 @@ import {
   type UserSettings,
 } from '@eyi/core';
 import type { PathGuard } from './path-guard';
+import type { AssetRoots } from './asset-protocol';
 import { logError } from './logger';
 
 type Handler = (event: IpcMainInvokeEvent, ...args: unknown[]) => Promise<unknown> | unknown;
@@ -24,6 +28,7 @@ export function applyTheme(theme: UserSettings['theme']): void {
 export function registerIpc(
   service: ProjectService,
   guard: PathGuard,
+  roots: AssetRoots,
   isTrustedSender: (event: IpcMainInvokeEvent) => boolean,
 ): void {
   const handle = (channel: IpcChannel, handler: Handler) => {
@@ -54,10 +59,16 @@ export function registerIpc(
     guard.assert(parsed.parentFolder);
     const snapshot = await service.createProject(parsed as never);
     guard.allow(snapshot.folderPath);
+    roots.register(snapshot.project.id, snapshot.folderPath);
     return snapshot;
   });
 
-  handle(IPC.projectsOpen, (_e, folderPath) => service.openProject(guard.assert(folderPath)));
+  handle(IPC.projectsOpen, async (_e, folderPath) => {
+    const snapshot = await service.openProject(guard.assert(folderPath));
+    // Desde ahora la interfaz puede mostrar las imágenes y audios de este proyecto.
+    roots.register(snapshot.project.id, snapshot.folderPath);
+    return snapshot;
+  });
 
   handle(IPC.projectsUpdate, (_e, folderPath, patch) =>
     service.updateProject(guard.assert(folderPath), patch as never),
@@ -124,6 +135,51 @@ export function registerIpc(
   handle(IPC.workspacesRemove, (_e, folderPath, workspaceId) =>
     service.deleteWorkspace(guard.assert(folderPath), IdSchema.parse(workspaceId)),
   );
+
+  // ---------- Lienzo ----------
+
+  handle(IPC.canvasLoad, (_e, folderPath, workspaceId) =>
+    service.loadCanvas(guard.assert(folderPath), IdSchema.parse(workspaceId)),
+  );
+
+  handle(IPC.canvasSave, (_e, folderPath, workspaceId, doc) =>
+    service.saveCanvas(guard.assert(folderPath), IdSchema.parse(workspaceId), doc),
+  );
+
+  // ---------- Recursos ----------
+
+  const KindSchema = z.enum(['image', 'audio']);
+
+  handle(IPC.assetsPickAndImport, async (event, folderPath, rawKind) => {
+    const path = guard.assert(folderPath);
+    const kind = KindSchema.parse(rawKind);
+    const win = windowOf(event);
+    const options: Electron.OpenDialogOptions = {
+      title: kind === 'image' ? 'Insertar imágenes' : 'Insertar audios',
+      buttonLabel: 'Insertar',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: kind === 'image' ? 'Imágenes' : 'Audios', extensions: extensionsFor(kind) }],
+    };
+    const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+    if (result.canceled) return [];
+    const assets = [];
+    for (const file of result.filePaths) {
+      assets.push(await service.importAsset(path, basename(file), new Uint8Array(await readFile(file)), kind));
+    }
+    return assets;
+  });
+
+  handle(IPC.assetsImportData, (_e, folderPath, fileName, data) => {
+    const path = guard.assert(folderPath);
+    const name = z.string().min(1).max(255).parse(fileName);
+    let bytes: Uint8Array;
+    if (data instanceof ArrayBuffer) bytes = new Uint8Array(data);
+    else if (data instanceof Uint8Array) bytes = data;
+    else throw new AppError('VALIDATION', 'El archivo no se pudo leer.');
+    return service.importAsset(path, name, bytes);
+  });
+
+  handle(IPC.assetsList, (_e, folderPath) => service.listAssets(guard.assert(folderPath)));
 
   // ---------- Preferencias ----------
 

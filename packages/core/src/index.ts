@@ -2,6 +2,7 @@ export * from './domain/ids';
 export * from './domain/errors';
 export * from './domain/project';
 export * from './domain/canvas';
+export * from './domain/canvas-doc';
 export * from './domain/settings';
 export * from './domain/manifest';
 export * from './application/ports';

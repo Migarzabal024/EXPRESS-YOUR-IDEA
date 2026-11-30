@@ -29,6 +29,17 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose(): void }
           </p>
         </section>
         <section>
+          <h3 className="help__title">Trabajar en el lienzo</h3>
+          <p>
+            Elige una herramienta en la barra de arriba: texto, nota, rectángulo, círculo, flecha,
+            dibujo, resaltador, imagen o audio. Haz <strong>doble clic</strong> en una nota o una forma
+            para escribir adentro. Para relacionar dos ideas, usa la <strong>flecha</strong> y arrastra
+            de una a otra. Los colores se cambian en el panel de la derecha. Para moverte, mantén la
+            barra <kbd>Espacio</kbd> y arrastra; <kbd>Ctrl</kbd> + rueda del mouse hace zoom.
+            También puedes arrastrar imágenes y audios desde tu computadora. Todo se guarda solo.
+          </p>
+        </section>
+        <section>
           <h3 className="help__title">Copiar o llevar un proyecto a otra computadora</h3>
           <p>
             Copia la carpeta del proyecto completa (por ejemplo, a un pendrive o a OneDrive). En la

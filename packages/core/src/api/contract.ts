@@ -1,6 +1,7 @@
 import type { SerializedError } from '../domain/errors';
 import type { CreateProjectInput, Project, UpdateProjectInput } from '../domain/project';
-import type { CreateWorkspaceInput, UpdateWorkspaceInput, Workspace } from '../domain/canvas';
+import type { Asset, CreateWorkspaceInput, UpdateWorkspaceInput, Workspace } from '../domain/canvas';
+import type { AssetKind, CanvasDoc } from '../domain/canvas-doc';
 import type { RecentProject, UpdateUserSettings, UserSettings } from '../domain/settings';
 import type { ProjectSnapshot } from '../application/ports';
 import type { ProjectSearchOptions, SearchHit } from '../domain/search';
@@ -38,11 +39,29 @@ export interface EyiApi {
     remove(folderPath: string, workspaceId: string): Promise<void>;
   };
 
+  canvas: {
+    load(folderPath: string, workspaceId: string): Promise<CanvasDoc>;
+    save(folderPath: string, workspaceId: string, doc: CanvasDoc): Promise<void>;
+  };
+
+  assets: {
+    /** Abre el selector de archivos e importa lo elegido. Lista vacía si se canceló. */
+    pickAndImport(folderPath: string, kind: AssetKind): Promise<Asset[]>;
+    /** Importa un archivo arrastrado o pegado. */
+    importData(folderPath: string, fileName: string, data: ArrayBuffer): Promise<Asset>;
+    list(folderPath: string): Promise<Asset[]>;
+    /** Dirección para mostrar o reproducir un recurso del proyecto. */
+    url(projectId: string, relativePath: string): string;
+  };
+
   settings: {
     get(): Promise<UserSettings>;
     update(patch: UpdateUserSettings): Promise<UserSettings>;
   };
 }
+
+/** Esquema propio con el que Electron sirve los archivos de cada proyecto. */
+export const ASSET_SCHEME = 'eyi-asset';
 
 /** Nombres de canales IPC. Una sola fuente de verdad para main y preload. */
 export const IPC = {
@@ -59,6 +78,11 @@ export const IPC = {
   workspacesCreate: 'workspaces:create',
   workspacesUpdate: 'workspaces:update',
   workspacesRemove: 'workspaces:remove',
+  canvasLoad: 'canvas:load',
+  canvasSave: 'canvas:save',
+  assetsPickAndImport: 'assets:pickAndImport',
+  assetsImportData: 'assets:importData',
+  assetsList: 'assets:list',
   settingsGet: 'settings:get',
   settingsUpdate: 'settings:update',
 } as const;
@@ -118,6 +142,17 @@ export function createIpcApi(bridge: EyiBridge): EyiApi {
       update: (folderPath, workspaceId, patch) =>
         call(IPC.workspacesUpdate, folderPath, workspaceId, patch),
       remove: (folderPath, workspaceId) => call(IPC.workspacesRemove, folderPath, workspaceId),
+    },
+    canvas: {
+      load: (folderPath, workspaceId) => call(IPC.canvasLoad, folderPath, workspaceId),
+      save: (folderPath, workspaceId, doc) => call(IPC.canvasSave, folderPath, workspaceId, doc),
+    },
+    assets: {
+      pickAndImport: (folderPath, kind) => call(IPC.assetsPickAndImport, folderPath, kind),
+      importData: (folderPath, fileName, data) => call(IPC.assetsImportData, folderPath, fileName, data),
+      list: (folderPath) => call(IPC.assetsList, folderPath),
+      url: (projectId, relativePath) =>
+        `${ASSET_SCHEME}://${projectId}/${relativePath.split('/').map(encodeURIComponent).join('/')}`,
     },
     settings: {
       get: () => call(IPC.settingsGet),

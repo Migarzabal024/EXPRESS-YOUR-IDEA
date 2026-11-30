@@ -1,5 +1,6 @@
 import type { Project, UpdateProjectInput } from '../domain/project';
-import type { Workspace, UpdateWorkspaceInput } from '../domain/canvas';
+import type { Asset, Workspace, UpdateWorkspaceInput } from '../domain/canvas';
+import type { CanvasDoc } from '../domain/canvas-doc';
 import type { RecentProject, UserSettings, UpdateUserSettings } from '../domain/settings';
 import type { SearchHit, SearchKind } from '../domain/search';
 
@@ -33,6 +34,18 @@ export interface ProjectRepository {
     updatedAt: string,
   ): Promise<Workspace>;
   deleteWorkspace(folderPath: string, workspaceId: string): Promise<void>;
+
+  /** Contenido del lienzo de un espacio de trabajo. */
+  loadCanvas(folderPath: string, workspaceId: string): Promise<CanvasDoc>;
+  /**
+   * Reemplaza el contenido del lienzo de un espacio: agrega, actualiza y elimina
+   * elementos y conexiones para que coincidan con `doc`. Todo en una transacción.
+   */
+  saveCanvas(folderPath: string, workspaceId: string, doc: CanvasDoc): Promise<void>;
+
+  /** Copia un archivo dentro de la carpeta del proyecto y lo registra como recurso. */
+  importAsset(folderPath: string, asset: Omit<Asset, 'fileSize' | 'checksum'>, bytes: Uint8Array): Promise<Asset>;
+  listAssets(folderPath: string): Promise<Asset[]>;
 
   /** Búsqueda en el índice interno del proyecto. `ftsQuery` ya viene en sintaxis FTS5. */
   search(
