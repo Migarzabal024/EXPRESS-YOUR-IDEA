@@ -1,4 +1,4 @@
-import { ArrowDownToLine, ArrowUpToLine, Copy, Group, Trash2, Settings2, Ungroup } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpToLine, Copy, Group, RotateCcw, RotateCw, Trash2, Settings2, Ungroup } from 'lucide-react';
 import type { CanvasElement } from '@eyi/core';
 import { useCanvasStore } from './canvas-store';
 import {
@@ -9,10 +9,14 @@ import {
   INK_COLORS,
   NOTE_COLORS,
   PEN_WIDTHS,
+  FONTS,
   cssColor,
+  fontCss,
   type ConnectionProps,
+  type ShapeKind,
   type ShapeProps,
 } from './model';
+import { SHAPES, ShapeIcon } from './shapes';
 
 type Kind = 'text' | 'note' | 'box' | 'arrow' | 'pen' | 'highlighter' | 'image' | 'audio' | 'group' | 'connection' | 'other';
 
@@ -117,6 +121,49 @@ function NumberField({ label, value, onChange }: { label: string; value: number;
   );
 }
 
+/** Selector de tipografía: cada opción se muestra con su propia letra. */
+export function FontSelect({ value, onChange, small }: { value: string | undefined; onChange(v: string): void; small?: boolean }) {
+  const current = value ?? FONTS[0].id;
+  return (
+    <select
+      className={`font-select${small ? ' font-select--sm' : ''}`}
+      value={current}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label="Tipografía"
+      title="Tipografía"
+      style={{ fontFamily: fontCss(current) }}
+    >
+      {FONTS.map((f) => (
+        <option key={f.id} value={f.id} style={{ fontFamily: f.css }}>
+          {f.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** Selector de figura (rectángulo, rombo, cilindro…). */
+export function ShapePicker({ value, onChange, wide }: { value: ShapeKind | undefined; onChange(v: ShapeKind): void; wide?: boolean }) {
+  return (
+    <div className={`shape-grid${wide ? ' shape-grid--wide' : ''}`} role="radiogroup" aria-label="Figura">
+      {SHAPES.map((sh) => (
+        <button
+          key={sh.kind}
+          type="button"
+          role="radio"
+          aria-checked={value === sh.kind}
+          aria-label={sh.name}
+          title={`${sh.name}: ${sh.hint}`}
+          className="shape-btn"
+          onClick={() => onChange(sh.kind)}
+        >
+          <ShapeIcon kind={sh.kind} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 const widthDot = (w: number) => <span className="width-dot" style={{ height: Math.min(14, Math.max(2, w / 2.2)) }} />;
 
 /** Panel derecho: propiedades de lo seleccionado en el lienzo. */
@@ -143,6 +190,8 @@ export function PropertiesPanel() {
           <li><kbd>Ctrl</kbd> + rueda: zoom</li>
           <li><kbd>Ctrl Z</kbd> deshacer · <kbd>Ctrl Y</kbd> rehacer</li>
           <li><kbd>Ctrl D</kbd> duplicar · <kbd>Supr</kbd> eliminar</li>
+          <li><kbd>Ctrl C</kbd> / <kbd>Ctrl V</kbd> copiar y pegar</li>
+          <li>Manija redonda de arriba: girar</li>
           <li><kbd>Ctrl G</kbd> agrupar · <kbd>Ctrl Mayús G</kbd> desagrupar</li>
           <li><kbd>Ctrl ]</kbd> subir capa · <kbd>Ctrl [</kbd> bajar capa</li>
           <li><kbd>Mayús 1</kbd> ver todo</li>
@@ -167,6 +216,9 @@ export function PropertiesPanel() {
           <Swatches label="Color del texto" colors={INK_COLORS} value={(props['color'] as string) ?? 'ink'} onChange={(v) => set({ color: v })} />
         </Row>
       )}
+      <Row label="Tipografía">
+        <FontSelect value={props['fontFamily'] as string | undefined} onChange={(v) => set({ fontFamily: v })} />
+      </Row>
       <Row label="Tamaño del texto">
         <Choice label="Tamaño del texto" options={FONT_SIZES} value={(props['fontSize'] as number) ?? 18} onChange={(v) => set({ fontSize: v })} />
       </Row>
@@ -195,14 +247,8 @@ export function PropertiesPanel() {
 
         {kind === 'box' && (
           <>
-            <Row label="Forma">
-              <Choice
-                label="Forma"
-                options={['rect', 'ellipse']}
-                value={props['shape'] as string}
-                onChange={(v) => set({ shape: v })}
-                render={(v) => (v === 'rect' ? 'Rectángulo' : 'Círculo')}
-              />
+            <Row label="Figura">
+              <ShapePicker value={props['shape'] as ShapeKind} onChange={(v) => set({ shape: v })} />
             </Row>
             <Row label="Relleno">
               <Swatches label="Relleno" colors={FILL_COLORS} value={(props['fill'] as string) ?? 'none'} onChange={(v) => set({ fill: v })} />
@@ -291,6 +337,31 @@ export function PropertiesPanel() {
               <NumberField label="Y" value={first.positionY} onChange={(v) => s().patchElements(ids, () => ({ positionY: v }))} />
               <NumberField label="An" value={first.width} onChange={(v) => s().patchElements(ids, () => ({ width: Math.max(16, v) }))} />
               <NumberField label="Al" value={first.height} onChange={(v) => s().patchElements(ids, () => ({ height: Math.max(16, v) }))} />
+            </div>
+          </Row>
+        )}
+
+        {elements.length === 1 && first && (
+          <Row label="Giro">
+            <div className="rotate-row">
+              {first.type !== 'group' && (
+                <NumberField
+                  label="°"
+                  value={first.rotation ?? 0}
+                  onChange={(v) => s().rotateSelection(v - (first.rotation ?? 0))}
+                />
+              )}
+              <button type="button" className="icon-btn icon-btn--sm" onClick={() => s().rotateSelection(-90)} title="Girar 90° a la izquierda" aria-label="Girar 90° a la izquierda">
+                <RotateCcw size={15} />
+              </button>
+              <button type="button" className="icon-btn icon-btn--sm" onClick={() => s().rotateSelection(90)} title="Girar 90° a la derecha" aria-label="Girar 90° a la derecha">
+                <RotateCw size={15} />
+              </button>
+              {first.type !== 'group' && !!first.rotation && (
+                <button type="button" className="link" onClick={() => s().rotateSelection(-(first.rotation ?? 0))}>
+                  Enderezar
+                </button>
+              )}
             </div>
           </Row>
         )}

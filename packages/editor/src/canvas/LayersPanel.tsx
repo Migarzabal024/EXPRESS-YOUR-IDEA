@@ -15,6 +15,7 @@ import {
   Music,
   MoveUpRight,
   Pencil,
+  Shapes,
   Square,
   StickyNote,
   Type,
@@ -36,7 +37,9 @@ function iconFor(el: CanvasElement, open: boolean): LucideIcon {
       return StickyNote;
     case 'shape': {
       const shape = (el.properties as unknown as ShapeProps).shape;
-      return shape === 'ellipse' ? Circle : shape === 'arrow' ? MoveUpRight : Square;
+      if (shape === 'ellipse') return Circle;
+      if (shape === 'arrow') return MoveUpRight;
+      return shape === 'rect' || !shape ? Square : Shapes;
     }
     case 'drawing':
       return Pencil;

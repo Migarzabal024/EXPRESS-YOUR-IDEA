@@ -1,5 +1,7 @@
 import type { CanvasElement } from '@eyi/core';
 import type { Doc, ShapeProps } from './model';
+import { shapeDef } from './shapes';
+import { center, elementBounds, rotateAround, unionRect } from './geometry';
 
 /**
  * Capas y grupos del lienzo (funciones puras, sin estado).
@@ -189,10 +191,12 @@ export function normalize(doc: Doc): Doc {
     const kids = childrenOf({ ...next, elements }, g.id);
     let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
     for (const k of kids) {
-      x1 = Math.min(x1, k.positionX);
-      y1 = Math.min(y1, k.positionY);
-      x2 = Math.max(x2, k.positionX + k.width);
-      y2 = Math.max(y2, k.positionY + k.height);
+      // Con elementos girados, el grupo abarca el recuadro que ocupan girados.
+      const b = elementBounds(k);
+      x1 = Math.min(x1, b.x);
+      y1 = Math.min(y1, b.y);
+      x2 = Math.max(x2, b.x + b.w);
+      y2 = Math.max(y2, b.y + b.h);
     }
     if (!Number.isFinite(x1)) continue;
     const box = { positionX: x1, positionY: y1, width: Math.max(1, x2 - x1), height: Math.max(1, y2 - y1) };
@@ -267,6 +271,30 @@ export function moveLayers(doc: Doc, ids: string[], targetId: string, position: 
   return normalize(flatten(doc, lists));
 }
 
+/**
+ * Gira lo seleccionado `delta` grados. Un elemento suelto gira sobre su centro; un grupo o
+ * varios elementos giran juntos alrededor del centro del conjunto. Lo bloqueado no gira.
+ */
+export function rotateIds(base: Doc, ids: string[], delta: number): Doc {
+  const top = topmostOnly(base, ids.filter((id) => base.elements[id] && !isLocked(base, id)));
+  if (top.length === 0 || !delta) return base;
+  const single = top.length === 1 && !isGroup(base.elements[top[0]!]);
+  const box = unionRect(top.map((id) => elementBounds(base.elements[id]!)));
+  if (!box) return base;
+  const pivot = center(box);
+  const elements = { ...base.elements };
+  for (const id of withDescendants(base, top)) {
+    const el = base.elements[id]!;
+    if (isGroup(el) || isLocked(base, id)) continue;
+    const origin = { x: el.positionX, y: el.positionY, w: el.width, h: el.height, rotation: el.rotation ?? 0 };
+    const next = single
+      ? { rotation: rotateAround(origin, { x: el.positionX + el.width / 2, y: el.positionY + el.height / 2 }, delta).rotation }
+      : rotateAround(origin, pivot, delta);
+    elements[id] = { ...el, ...next };
+  }
+  return { ...base, elements };
+}
+
 /** Nombre que se muestra en el panel de capas. */
 export function layerName(el: CanvasElement): string {
   const p = el.properties as Record<string, unknown>;
@@ -282,7 +310,7 @@ export function layerName(el: CanvasElement): string {
       return snippet ? `Nota: ${snippet}` : 'Nota';
     case 'shape': {
       const shape = (p as unknown as ShapeProps).shape;
-      const base = shape === 'ellipse' ? 'Círculo' : shape === 'arrow' ? 'Flecha' : 'Rectángulo';
+      const base = shape === 'arrow' ? 'Flecha' : shapeDef(shape).name;
       return snippet ? `${base}: ${snippet}` : base;
     }
     case 'drawing':

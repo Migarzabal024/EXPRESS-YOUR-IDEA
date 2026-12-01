@@ -170,6 +170,7 @@ Dentro del proyecto, elige una herramienta en la barra de arriba (o presiona su 
 | Texto | T | Clic donde quieras escribir (o doble clic en un espacio vacío) |
 | Nota | N | Clic para pegar una nota adhesiva y escribir |
 | Rectángulo / Círculo | R / O | Arrastrar para dibujarlos; **doble clic** adentro para escribir |
+| Formas | S | Elegir rombo, cilindro, prisma u otra figura en la barra de arriba y arrastrarla |
 | Flecha | A | Arrastrar **de una idea a otra** para relacionarlas (la flecha las sigue al moverlas) |
 | Dibujo | P | Trazo a mano alzada con el mouse o un lápiz digital |
 | Resaltador | M | Marcas de color transparente encima de cualquier cosa |
@@ -183,6 +184,9 @@ También puedes **arrastrar** imágenes y audios desde una carpeta al lienzo, o 
 
 - **Mientras escribes** aparece una barra con **negrita**, *cursiva*, subrayado y resaltado
   (o **Ctrl + B**, **Ctrl + I**, **Ctrl + U**).
+- **Tipografía:** con un texto, nota o figura seleccionada, elígela en el panel derecho.
+- **Girar:** arrastra la manija redonda que aparece arriba del objeto seleccionado (con **Mayús**,
+  de a 15°), o usa los botones de 90° del panel derecho.
 - **Selecciona** cualquier elemento y cambia en el **panel derecho** el color de la nota, el
   relleno y el borde de las figuras, el color y tamaño del texto, o el color y grosor de flechas
   y trazos. Ahí también están **Al frente**, **Atrás**, **Duplicar** y **Eliminar**.
@@ -196,7 +200,7 @@ También puedes **arrastrar** imágenes y audios desde una carpeta al lienzo, o 
 | Ver todo el lienzo | **Mayús + 1** o el botón ⛶ junto al zoom |
 | Deshacer / rehacer | **Ctrl + Z** / **Ctrl + Y** |
 | Duplicar / eliminar | **Ctrl + D** / **Supr** |
-| Copiar / pegar | **Ctrl + C** / **Ctrl + V** |
+| Copiar / pegar (uno, varios o un grupo) | **Ctrl + C** / **Ctrl + V** |
 | Buscar dentro del proyecto | **Ctrl + F** (clic en un resultado y el lienzo te lleva hasta él) |
 | Separar en espacios | **+** en «Espacios de trabajo», a la izquierda |
 | Agrupar / desagrupar | **Ctrl + G** / **Ctrl + Mayús + G** |
@@ -218,7 +222,7 @@ botón **?** muestra una ayuda rápida.
 |---|---|---|
 | 1. Fundamentos | Monorepo, Electron seguro, SQLite con migraciones, gestión de proyectos y espacios, búsqueda de proyectos (exacta y por color), buscador interno por proyecto, tema claro/oscuro, ayuda, instalador de Windows | ✅ Terminada |
 | 2. Lienzo | Lienzo infinito con zoom y desplazamiento, selección, mover y redimensionar, textos y notas con formato (negrita, cursiva, subrayado, resaltado), rectángulos y círculos con texto, deshacer/rehacer, guardado automático | ✅ Terminada |
-| 3. Contenido visual | ✅ Imágenes, audio con reproductor, dibujo libre, resaltador, flechas que relacionan elementos, colores, panel de recursos. Pendiente: rotación y guías inteligentes | En curso |
+| 3. Contenido visual | ✅ Imágenes, audio con reproductor, dibujo libre, resaltador, flechas que relacionan elementos, figuras para diagramas, tipografías, rotación, colores, panel de recursos. Pendiente: guías inteligentes | En curso |
 | 4. Organización | ✅ Panel de capas, grupos y subgrupos, ocultar y bloquear, panel de propiedades. Pendiente: páginas, marcos y contenedores | En curso |
 | 5. Persistencia, audio y exportación | Guardado automático, copias de respaldo, audio, exportar a PDF e imagen, formato portable `.eyi` | Planificada |
 | 6. Versión web | La misma app en el navegador, para que otras personas la usen o la descarguen | Planificada |
@@ -280,6 +284,7 @@ Un lienzo sin límites donde cada herramienta de la barra superior funciona:
 | **Texto** (T) | Escribir en cualquier lugar, con negrita, cursiva, subrayado y resaltado |
 | **Nota** (N) | Notas adhesivas de 8 colores |
 | **Rectángulo y círculo** (R, O) | Figuras con relleno y borde de color y **texto adentro** |
+| **Formas** (S) | Figuras para **diagramas de flujo**: terminal, rombo, paralelogramo, triángulo, hexágono, cilindro, documento, prisma, estrella y flecha gruesa |
 | **Flecha** (A) | Arrastrar de una idea a otra para **relacionarlas**: la flecha las sigue al moverlas. En el vacío, una flecha suelta |
 | **Dibujo** (P) | Trazo a mano alzada con mouse o lápiz digital, en colores y 3 grosores |
 | **Resaltador** (M) | Marcas transparentes encima de cualquier cosa |
@@ -290,6 +295,18 @@ Además: colores y estilo en el panel de propiedades, traer al frente o enviar a
 copiar y pegar, deshacer y rehacer (Ctrl+Z / Ctrl+Y), zoom con Ctrl + rueda y «ver todo», y
 **guardado automático** medio segundo después de cada cambio. Al hacer clic en un resultado del
 buscador interno, el lienzo se centra en ese elemento.
+
+Cualquier objeto se puede **girar** con la manija redonda (con Mayús, de a 15°) y los textos,
+notas y figuras pueden usar **9 tipografías** incluidas en la app: Moderna, Sencilla, Redondeada,
+Libro, Titular, Condensada, Manuscrita, Marcador y Código.
+
+<p align="center">
+  <img src="docs/images/21-diagrama-de-flujo.png" alt="Diagrama de flujo con terminal, paralelogramo, rombo, cilindro, prisma y documento unidos por flechas" width="760" />
+</p>
+
+| Selector de formas | Imagen girada |
+|---|---|
+| ![Selector de formas para diagramas](docs/images/22-selector-de-formas.png) | ![Imagen girada con la manija de rotación](docs/images/23-imagen-girada.png) |
 
 | Texto con formato | Colores y propiedades | Audio reproduciéndose |
 |---|---|---|
@@ -342,7 +359,7 @@ npm run dev        # abre la app en modo desarrollo
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Abre la aplicación con recarga en caliente (la primera vez descarga Electron, unos 100 MB) |
-| `npm test` | Ejecuta las pruebas (82 pruebas: proyectos, base de datos, lienzo, capas y grupos, recursos, búsqueda, filtros, geometría, errores) |
+| `npm test` | Ejecuta las pruebas (89 pruebas: proyectos, base de datos, lienzo, capas y grupos, rotación, recursos, búsqueda, filtros, geometría, errores) |
 | `npm run typecheck` | Verifica los tipos de TypeScript en todo el monorepo |
 | `npm run build` | Compila la aplicación |
 | `npm run dist:win` | Genera el instalador de Windows en `apps/desktop/release/` |

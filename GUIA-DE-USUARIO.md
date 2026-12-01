@@ -51,6 +51,7 @@ Cada espacio de trabajo tiene un lienzo sin límites. En la barra de arriba est�
 | Texto | T | Clic donde quieras escribir (o doble clic en un espacio vacío). |
 | Nota | N | Clic para pegar una nota adhesiva y empezar a escribir. |
 | Rectángulo y círculo | R y O | Arrastra para dibujarlos. **Doble clic** adentro para escribir. |
+| Formas | S | Figuras para **diagramas de flujo**: terminal (inicio/fin), rombo (decisión), paralelogramo (entrada/salida), triángulo, hexágono, cilindro (base de datos), documento, prisma, estrella y flecha gruesa. Elige la figura en la barra que aparece arriba y arrástrala. |
 | Flecha | A | Arrastra **de una idea a otra** para relacionarlas: la flecha las sigue cuando las mueves. En un espacio vacío hace una flecha suelta. |
 | Dibujo | P | Dibuja a mano alzada con el mouse o un lápiz digital. |
 | Resaltador | M | Marca con color transparente encima de cualquier cosa. |
@@ -59,6 +60,16 @@ Cada espacio de trabajo tiene un lienzo sin límites. En la barra de arriba est�
 
 - **Formato de texto:** mientras escribes aparece una barra con negrita, cursiva, subrayado y
   resaltado (también **Ctrl + B**, **Ctrl + I**, **Ctrl + U**).
+- **Tipografías:** elige entre Moderna, Sencilla, Redondeada, Libro, Titular, Condensada,
+  Manuscrita, Marcador y Código. Para un texto, nota o figura ya creada, selecciónala y cambia la
+  **Tipografía** en el panel derecho; para lo próximo que escribas, elígela en la barra de la
+  herramienta. Funcionan sin internet.
+- **Girar:** selecciona un objeto (una imagen, una figura, un texto o un grupo) y arrastra la
+  **manija redonda** que aparece arriba. Con **Mayús** gira de a 15°. En el panel derecho, en
+  **Giro**, puedes escribir los grados, girar de a 90° o **Enderezar**.
+- **Copiar y pegar:** selecciona uno o varios objetos (o un grupo) y presiona **Ctrl + C** y luego
+  **Ctrl + V**: aparece una copia un poco corrida. Si copias dos figuras unidas por una flecha, la
+  flecha también se copia. **Ctrl + D** duplica en un solo paso.
 - **Colores:** selecciona algo y elige el color en el panel de la derecha: color de la nota,
   relleno y borde de las formas, color del texto, de las flechas y de los trazos. Antes de crear,
   también puedes elegir el color en la barra que aparece debajo de las herramientas.

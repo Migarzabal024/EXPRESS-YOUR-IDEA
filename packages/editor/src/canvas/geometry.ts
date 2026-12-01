@@ -64,7 +64,8 @@ export const center = (r: Rect): Point => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 
  * del rectángulo (o de la elipse inscrita). Así las flechas empiezan y terminan
  * en el borde de cada figura y no en su centro.
  */
-export function edgePoint(r: Rect, toward: Point, ellipse = false, gap = 0): Point {
+export function edgePoint(r: Rect, toward: Point, outline: boolean | 'rect' | 'ellipse' | 'diamond' = false, gap = 0): Point {
+  const ellipse = outline === true || outline === 'ellipse';
   const c = center(r);
   const dx = toward.x - c.x;
   const dy = toward.y - c.y;
@@ -74,6 +75,8 @@ export function edgePoint(r: Rect, toward: Point, ellipse = false, gap = 0): Poi
   let t: number;
   if (ellipse) {
     t = 1 / Math.sqrt((dx * dx) / (hw * hw || 1) + (dy * dy) / (hh * hh || 1));
+  } else if (outline === 'diamond') {
+    t = 1 / (Math.abs(dx) / (hw || 1) + Math.abs(dy) / (hh || 1));
   } else {
     const tx = dx !== 0 ? hw / Math.abs(dx) : Infinity;
     const ty = dy !== 0 ? hh / Math.abs(dy) : Infinity;
@@ -177,4 +180,81 @@ export function resizeRect(start: Rect, handle: Handle, dx: number, dy: number, 
     h = min;
   }
   return { x, y, w, h };
+}
+
+// ---------- Rotación ----------
+
+const RAD = Math.PI / 180;
+
+/** Ángulo en el rango (-180, 180], redondeado a décimas. */
+export function normalizeAngle(deg: number): number {
+  let a = ((deg % 360) + 360) % 360;
+  if (a > 180) a -= 360;
+  return Math.round(a * 10) / 10;
+}
+
+export function rotatePoint(p: Point, pivot: Point, deg: number): Point {
+  if (!deg) return p;
+  const c = Math.cos(deg * RAD);
+  const s = Math.sin(deg * RAD);
+  const dx = p.x - pivot.x;
+  const dy = p.y - pivot.y;
+  return { x: pivot.x + dx * c - dy * s, y: pivot.y + dx * s + dy * c };
+}
+
+/** Recuadro alineado a los ejes que ocupa un rectángulo girado `deg` grados sobre su centro. */
+export function rotatedBounds(r: Rect, deg: number): Rect {
+  if (!deg) return r;
+  const c = center(r);
+  const corners = [
+    { x: r.x, y: r.y },
+    { x: r.x + r.w, y: r.y },
+    { x: r.x + r.w, y: r.y + r.h },
+    { x: r.x, y: r.y + r.h },
+  ].map((p) => rotatePoint(p, c, deg));
+  const xs = corners.map((p) => p.x);
+  const ys = corners.map((p) => p.y);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+
+export function elementBounds(el: Pick<CanvasElement, 'positionX' | 'positionY' | 'width' | 'height' | 'rotation'>): Rect {
+  return rotatedBounds(elementRect(el), el.rotation ?? 0);
+}
+
+/**
+ * Gira un elemento alrededor de `pivot`: su centro se mueve y su ángulo aumenta `delta`.
+ * Con el pivote en el propio centro, solo cambia el ángulo.
+ */
+export function rotateAround(
+  origin: { x: number; y: number; w: number; h: number; rotation: number },
+  pivot: Point,
+  delta: number,
+): { positionX: number; positionY: number; rotation: number } {
+  const c = rotatePoint({ x: origin.x + origin.w / 2, y: origin.y + origin.h / 2 }, pivot, delta);
+  return {
+    positionX: Math.round((c.x - origin.w / 2) * 10) / 10,
+    positionY: Math.round((c.y - origin.h / 2) * 10) / 10,
+    rotation: normalizeAngle(origin.rotation + delta),
+  };
+}
+
+/**
+ * Redimensiona un elemento girado: el desplazamiento del puntero se interpreta en los ejes
+ * propios del elemento y el lado opuesto a la manija queda fijo en el lienzo.
+ */
+export function resizeRotated(start: Rect, rotation: number, handle: Handle, dx: number, dy: number, keepRatio: boolean, min = 16): Rect {
+  if (!rotation) return resizeRect(start, handle, dx, dy, keepRatio, min);
+  const local = rotatePoint({ x: dx, y: dy }, { x: 0, y: 0 }, -rotation);
+  const r = resizeRect({ x: 0, y: 0, w: start.w, h: start.h }, handle, local.x, local.y, keepRatio, min);
+  // Desplazamiento del centro en ejes locales, llevado al lienzo.
+  const shift = rotatePoint({ x: r.x + r.w / 2 - start.w / 2, y: r.y + r.h / 2 - start.h / 2 }, { x: 0, y: 0 }, rotation);
+  const c = { x: start.x + start.w / 2 + shift.x, y: start.y + start.h / 2 + shift.y };
+  return { x: c.x - r.w / 2, y: c.y - r.h / 2, w: r.w, h: r.h };
+}
+
+/** Ángulo (en grados) desde `pivot` hasta `p`, con 0° hacia arriba. */
+export function angleFrom(pivot: Point, p: Point): number {
+  return Math.atan2(p.y - pivot.y, p.x - pivot.x) / RAD + 90;
 }

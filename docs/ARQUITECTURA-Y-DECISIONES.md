@@ -3,7 +3,7 @@
 Registro de las decisiones de producto y técnicas tomadas hasta ahora, y de las que quedan
 por cerrar. Se actualiza en cada etapa.
 
-Actualizado: 30/11/2026 (lienzo funcional + capas y grupos)
+Actualizado: 01/12/2026 (v0.4.0: tipografías, figuras de diagrama, rotación)
 
 ## Decisiones de producto
 
@@ -79,6 +79,22 @@ Actualizado: 30/11/2026 (lienzo funcional + capas y grupos)
 - Atajos: Ctrl+G, Ctrl+Mayús+G, Ctrl+] / Ctrl+[ (con Mayús: al frente / al fondo),
   Ctrl+Mayús+H ocultar, Ctrl+Mayús+L bloquear.
 
+### Tipografías, figuras y rotación (v0.4.0)
+
+- 9 tipografías incluidas (paquetes `@fontsource`, sin internet): Moderna (Bricolage Grotesque),
+  Sencilla (Inter), Redondeada (Nunito), Libro (Lora), Titular (Playfair Display), Condensada
+  (Oswald), Manuscrita (Caveat), Marcador (Permanent Marker) y Código (JetBrains Mono). Una por
+  elemento (`properties.fontFamily`), elegida en el panel derecho o en la barra de la herramienta.
+- Herramienta **Formas** (S) con 12 figuras: rectángulo, terminal, círculo, rombo, paralelogramo,
+  triángulo, hexágono, cilindro, documento, prisma, estrella y flecha gruesa. Todas con texto
+  adentro; la figura de un elemento se puede cambiar después. Las flechas llegan al borde del rombo.
+- **Rotación** de cualquier objeto con una manija (Mayús: de a 15°), campo de grados, botones de
+  90° y «Enderezar». Un grupo gira entero alrededor de su centro. Redimensionar un objeto girado
+  usa sus ejes propios y deja fijo el lado opuesto.
+- Las flechas entre elementos se dibujan por encima de todo, para que un fondo no las tape.
+- Copiar y pegar (Ctrl+C / Ctrl+V) incluye grupos y las flechas entre lo copiado; si el sistema no
+  envía el evento de pegado, el teclado pega la copia interna.
+
 ## Decisiones técnicas
 
 - Monorepo con npm workspaces: `packages/core` (dominio, casos de uso, contrato `EyiApi`),
@@ -132,6 +148,12 @@ Actualizado: 30/11/2026 (lienzo funcional + capas y grupos)
   `normalize` (en cada cambio) elimina grupos vacíos, ajusta el recuadro de cada grupo a su
   contenido y renumera los `zIndex` recorriendo el árbol para que los hijos de un grupo queden
   siempre juntos en el apilado.
+- Figuras de diagrama en `packages/editor/src/canvas/shapes.tsx`: cada una es un trazado SVG
+  calculado para el tamaño exacto del elemento (el trazo no se deforma al estirar) y un margen
+  de texto propio. Rectángulo y círculo siguen con bordes de CSS.
+- Rotación en `rotation` (columna existente), aplicada con `transform: rotate()` sobre el centro.
+  Geometría pura y probada en `geometry.ts` (`rotatedBounds`, `rotateAround`, `resizeRotated`);
+  los recuadros de grupos, la selección por recuadro y «ver todo» usan el recuadro girado.
 - Guardado: `canvas:save` envía el documento completo del espacio; el repositorio hace la
   diferencia (alta, cambio, baja) en una transacción.
 - Recursos: `assets:pickAndImport` (diálogo nativo en el proceso principal) y

@@ -17,6 +17,7 @@ import {
   moveLayers,
   normalize,
   reorder,
+  rotateIds,
   topmostOnly,
   withDescendants,
 } from './layers';
@@ -93,6 +94,8 @@ interface CanvasState {
   toggleHidden(ids: string[]): void;
   toggleLocked(ids: string[]): void;
   renameLayer(id: string, name: string): void;
+  /** Gira lo seleccionado (botones de 90° y campo de grados). */
+  rotateSelection(delta: number): void;
   /** Ajusta la altura al contenido sin crear un paso de historial. */
   syncHeight(id: string, height: number): void;
   bumpAssets(): void;
@@ -476,6 +479,11 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
       if (!valid.length) return;
       const lock = !valid.every((id) => doc.elements[id]!.properties['locked']);
       get().patchProps(valid, { locked: lock });
+    },
+
+    rotateSelection: (delta) => {
+      const { selection } = get();
+      get().commit((d) => rotateIds(d, selection, delta));
     },
 
     renameLayer: (id, name) => {

@@ -62,3 +62,45 @@ describe('redimensionar', () => {
     expect(resizeRect(start, 'se', -500, -500, false).w).toBe(16);
   });
 });
+
+describe('rotación', () => {
+  it('normaliza ángulos y gira puntos', async () => {
+    const { normalizeAngle, rotatePoint } = await import('./geometry');
+    expect(normalizeAngle(270)).toBe(-90);
+    expect(normalizeAngle(-190)).toBe(170);
+    const p = rotatePoint({ x: 10, y: 0 }, { x: 0, y: 0 }, 90);
+    expect(p.x).toBeCloseTo(0);
+    expect(p.y).toBeCloseTo(10);
+  });
+
+  it('el recuadro de un elemento girado 90° intercambia ancho y alto', async () => {
+    const { rotatedBounds } = await import('./geometry');
+    const b = rotatedBounds({ x: 0, y: 0, w: 100, h: 50 }, 90);
+    expect(b.w).toBeCloseTo(50);
+    expect(b.h).toBeCloseTo(100);
+    expect(b.x).toBeCloseTo(25);
+    expect(b.y).toBeCloseTo(-25);
+  });
+
+  it('girar alrededor de otro punto mueve el centro', async () => {
+    const { rotateAround } = await import('./geometry');
+    const r = rotateAround({ x: 90, y: -10, w: 20, h: 20, rotation: 0 }, { x: 0, y: 0 }, 90);
+    expect(r.positionX).toBeCloseTo(-10);
+    expect(r.positionY).toBeCloseTo(90);
+    expect(r.rotation).toBe(90);
+  });
+
+  it('redimensionar un elemento girado deja fijo el lado opuesto', async () => {
+    const { resizeRotated, rotatePoint } = await import('./geometry');
+    const start = { x: 0, y: 0, w: 100, h: 50 };
+    // Girado 90°: estirar hacia la "derecha local" es estirar hacia abajo en el lienzo.
+    const r = resizeRotated(start, 90, 'e', 0, 40, false);
+    expect(r.w).toBeCloseTo(140);
+    expect(r.h).toBeCloseTo(50);
+    // El borde oeste (local) no se movió: su punto medio queda donde estaba.
+    const westBefore = rotatePoint({ x: 0, y: 25 }, { x: 50, y: 25 }, 90);
+    const westAfter = rotatePoint({ x: r.x, y: r.y + r.h / 2 }, { x: r.x + r.w / 2, y: r.y + r.h / 2 }, 90);
+    expect(westAfter.x).toBeCloseTo(westBefore.x);
+    expect(westAfter.y).toBeCloseTo(westBefore.y);
+  });
+});

@@ -1,4 +1,13 @@
 @import '@fontsource-variable/bricolage-grotesque';
+/* Tipografías para los textos del lienzo (incluidas en la app: funcionan sin internet). */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/nunito';
+@import '@fontsource-variable/lora';
+@import '@fontsource-variable/playfair-display';
+@import '@fontsource-variable/oswald';
+@import '@fontsource-variable/caveat';
+@import '@fontsource/permanent-marker';
+@import '@fontsource-variable/jetbrains-mono';
 
 /* =========================================================
    Express Your Idea — tokens
@@ -1533,6 +1542,47 @@ button:disabled {
   border-width: 1px;
 }
 
+.handles {
+  position: absolute;
+  pointer-events: none;
+}
+
+.handle-stem {
+  position: absolute;
+  left: 50%;
+  top: -22px;
+  width: 1.5px;
+  height: 22px;
+  margin-left: -0.75px;
+  background: var(--focus);
+}
+
+.handle--rotate {
+  left: 50%;
+  top: -26px;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  cursor: grab;
+}
+
+.handle--rotate:active {
+  cursor: grabbing;
+}
+
+.angle-badge {
+  position: absolute;
+  transform: translateX(-50%);
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
 .handle {
   position: absolute;
   width: 10px;
@@ -1584,6 +1634,8 @@ button:disabled {
 
 /* ---------- Opciones de la herramienta ---------- */
 .toolopts {
+  flex-wrap: wrap;
+  justify-content: center;
   position: absolute;
   top: 12px;
   left: 50%;
@@ -1604,8 +1656,15 @@ button:disabled {
 
 .toolopts__controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
+}
+
+.toolopts__break {
+  flex-basis: 100%;
+  height: 0;
 }
 
 .toolopts__sep {
@@ -1953,4 +2012,94 @@ button:disabled {
 
 .layer__toggle--on {
   color: var(--ink);
+}
+
+/* ---------- Figuras de diagrama (SVG) ---------- */
+.el--svgshape {
+  padding: 0;
+  overflow: visible;
+}
+
+.shape__svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Solo el área de la figura recibe el clic (no las esquinas vacías del recuadro). */
+.el--svgshape {
+  pointer-events: none;
+}
+
+.shape__body,
+.shape__text {
+  pointer-events: auto;
+}
+
+.shape__text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.shape-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+}
+
+.shape-grid--wide {
+  grid-template-columns: repeat(12, auto);
+}
+
+.shape-btn {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+}
+
+.shape-btn:hover {
+  background: var(--surface-2);
+}
+
+.shape-btn[aria-checked='true'] {
+  background: color-mix(in srgb, var(--marker) 45%, var(--surface));
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.font-select {
+  width: 100%;
+  height: 32px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-s);
+  background: var(--paper);
+  font-size: var(--text-s);
+}
+
+.font-select--sm {
+  width: auto;
+  min-width: 130px;
+  height: 28px;
+}
+
+.rotate-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.rotate-row .numfield {
+  width: 84px;
 }
