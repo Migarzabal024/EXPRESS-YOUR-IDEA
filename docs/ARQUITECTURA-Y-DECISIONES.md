@@ -3,7 +3,7 @@
 Registro de las decisiones de producto y técnicas tomadas hasta ahora, y de las que quedan
 por cerrar. Se actualiza en cada etapa.
 
-Actualizado: 01/12/2026 (v0.4.0: tipografías, figuras de diagrama, rotación)
+Actualizado: 01/12/2026 (v0.5.0: temas de color)
 
 ## Decisiones de producto
 
@@ -95,6 +95,16 @@ Actualizado: 01/12/2026 (v0.4.0: tipografías, figuras de diagrama, rotación)
 - Copiar y pegar (Ctrl+C / Ctrl+V) incluye grupos y las flechas entre lo copiado; si el sistema no
   envía el evento de pegado, el teclado pega la copia interna.
 
+### Temas de color (v0.5.0)
+
+- 11 temas elegidos por la persona usuaria a partir de propuestas y de sus propias paletas:
+  Papel, Noche, Pizarrón, Plano, Celeste, Violeta, Vino y cielo, Atardecer, Rosa marino,
+  Mandarina y Lava, más «Igual que Windows» (Papel o Noche). Botón de paleta con muestras en lugar
+  del botón sol/luna. Preferencia global (`user_settings.theme`), no por proyecto.
+- Lo guardado en los proyectos no cambia con el tema. En los oscuros, los colores de nota se
+  mezclan con el papel (`--note-mix`) y se escribe sobre ellas con el color del papel; el relleno
+  blanco es «la hoja» (`--sheet`, el color de los paneles) con la tinta del tema.
+
 ## Decisiones técnicas
 
 - Monorepo con npm workspaces: `packages/core` (dominio, casos de uso, contrato `EyiApi`),
@@ -164,6 +174,11 @@ Actualizado: 01/12/2026 (v0.4.0: tipografías, figuras de diagrama, rotación)
   La interfaz nunca ve rutas del disco.
 - Seguridad: `contextIsolation` + `sandbox`, CSP estricta, validación con Zod en el proceso
   principal, `PathGuard` para rutas de proyecto, eliminar = papelera de Windows.
+- Temas: datos en `packages/core/src/domain/themes.ts` (identificador, nombre, claro/oscuro y
+  colores de muestra; los usa el menú y el proceso principal para el fondo de la ventana) y
+  tokens completos en `app.css` bajo `:root[data-theme='…']`; `data-scheme` agrupa claros y
+  oscuros. `light` y `dark` se conservan como identificadores de Papel y Noche, así las
+  preferencias anteriores siguen valiendo. La columna es texto: sumar un tema no requiere migración.
 - Diseño visual: papel con cuadrícula de puntos, tinta grafito, acento amarillo resaltador
   (`#FFD84D`), tipografía Bricolage Grotesque incluida en la app. Ícono: tarjeta amarilla con
   una «E» grafito.

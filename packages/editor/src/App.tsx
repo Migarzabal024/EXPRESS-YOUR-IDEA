@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { EyiApi } from '@eyi/core/contract';
+import { themeInfo } from '@eyi/core';
 import { ApiProvider, errorMessage } from './api-context';
 import { resolveTheme, useAppStore } from './state/app-store';
 import { ProjectsScreen } from './screens/ProjectsScreen';
@@ -10,7 +11,10 @@ function ThemeSync() {
   const theme = useAppStore((s) => s.settings?.theme);
   useEffect(() => {
     const apply = () => {
-      document.documentElement.dataset['theme'] = resolveTheme(theme);
+      const id = resolveTheme(theme);
+      // data-theme elige la paleta; data-scheme agrupa los temas claros y oscuros.
+      document.documentElement.dataset['theme'] = id;
+      document.documentElement.dataset['scheme'] = themeInfo(id).scheme;
     };
     apply();
     const media = window.matchMedia('(prefers-color-scheme: dark)');

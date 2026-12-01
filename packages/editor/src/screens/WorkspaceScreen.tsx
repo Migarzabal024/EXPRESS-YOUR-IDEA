@@ -31,7 +31,7 @@ import { useAppStore } from '../state/app-store';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { ProjectDialog } from '../components/ProjectDialog';
-import { ThemeToggle } from '../components/ThemeToggle';
+import { ThemeMenu } from '../components/ThemeMenu';
 import { HelpDialog } from '../components/HelpDialog';
 import { ProjectSearchPanel } from '../components/ProjectSearchPanel';
 import { Canvas } from '../canvas/Canvas';
@@ -219,7 +219,7 @@ export function WorkspaceScreen() {
           <button className="icon-btn" onClick={() => setHelpOpen(true)} aria-label="Ayuda" title="Ayuda">
             <CircleHelp size={18} />
           </button>
-          <ThemeToggle />
+          <ThemeMenu />
         </div>
       </header>
 

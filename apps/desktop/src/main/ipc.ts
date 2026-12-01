@@ -6,6 +6,8 @@ import {
   AppError,
   IPC,
   extensionsFor,
+  resolveThemeId,
+  themeInfo,
   serializeError,
   type IpcChannel,
   type IpcResult,
@@ -21,8 +23,15 @@ type Handler = (event: IpcMainInvokeEvent, ...args: unknown[]) => Promise<unknow
 const OptionalString = z.string().optional();
 const IdSchema = z.uuid();
 
-export function applyTheme(theme: UserSettings['theme']): void {
-  nativeTheme.themeSource = theme;
+/**
+ * Ajusta los controles nativos (barras de desplazamiento, menús) a claro u oscuro según el tema,
+ * y el color de fondo de la ventana para que no destelle al abrir o cambiar de tema.
+ */
+export function applyTheme(theme: UserSettings['theme']): string {
+  nativeTheme.themeSource = theme === 'system' ? 'system' : themeInfo(theme).scheme;
+  const shown = themeInfo(resolveThemeId(theme, nativeTheme.shouldUseDarkColors));
+  for (const win of BrowserWindow.getAllWindows()) win.setBackgroundColor(shown.paper);
+  return shown.paper;
 }
 
 export function registerIpc(

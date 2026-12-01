@@ -100,6 +100,17 @@ lista queda adelante. El panel **Capas** está a la izquierda.
   puede mover ni seleccionar en el lienzo (útil para fondos). Ocultar o bloquear un grupo afecta a
   todo su contenido.
 
+## Temas de color
+
+Con el botón de la **paleta** (arriba a la derecha) eliges el aspecto de toda la aplicación:
+**Papel** y **Celeste** y **Vino y cielo** (claros); **Noche**, **Pizarrón**, **Plano**,
+**Violeta**, **Atardecer**, **Rosa marino**, **Mandarina** y **Lava** (oscuros). **Igual que
+Windows** usa Papel de día y Noche cuando Windows está en modo oscuro.
+
+El tema se recuerda al volver a abrir la app y no cambia tus proyectos: en los temas oscuros las
+notas se ven un poco más apagadas y las figuras blancas toman el color del tema, pero al volver a un
+tema claro se ven como siempre.
+
 ## Buscar
 
 - En la pantalla principal, **Ctrl + F** busca entre tus proyectos por nombre o descripción.

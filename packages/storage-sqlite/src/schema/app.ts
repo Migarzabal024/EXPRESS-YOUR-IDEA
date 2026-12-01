@@ -1,9 +1,10 @@
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { THEME_IDS } from '@eyi/core';
 
 /** Preferencias globales: una única fila con id = 'default'. */
 export const userSettings = sqliteTable('user_settings', {
   id: text('id').primaryKey(),
-  theme: text('theme', { enum: ['light', 'dark', 'system'] }).notNull().default('system'),
+  theme: text('theme', { enum: ['system', ...THEME_IDS] }).notNull().default('system'),
   defaultCanvasMode: text('default_canvas_mode', { enum: ['infinite', 'pages'] })
     .notNull()
     .default('infinite'),

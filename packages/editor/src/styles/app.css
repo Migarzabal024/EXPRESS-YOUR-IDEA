@@ -42,6 +42,28 @@
   color-scheme: light;
 }
 
+/* ---------- Temas ----------
+   Cada tema redefine los mismos tokens. data-scheme agrupa claros y oscuros: los oscuros
+   apagan un poco los colores de nota (--note-mix) y escriben sobre ellas con el color del papel. */
+:root {
+  --note-mix: 100%;
+  --note-ink: #1d2433;
+  /* Relleno «blanco» de notas y figuras. */
+  --sheet: #ffffff;
+}
+
+:root[data-scheme='dark'] {
+  --danger: #ff7a6e;
+  --focus: #79a6ff;
+  --shadow-pop: 0 16px 40px -12px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.3);
+  --note-mix: 76%;
+  --note-ink: var(--paper);
+  --sheet: var(--surface);
+  /* Sobre fondo oscuro el trazo de .hl se atenúa para que el texto claro siga siendo legible. */
+  --marker-soft: color-mix(in srgb, var(--marker) 45%, transparent);
+  color-scheme: dark;
+}
+
 :root[data-theme='dark'] {
   --paper: #15181e;
   --surface: #1d2129;
@@ -52,10 +74,121 @@
   --dot: #2f3541;
   --marker: #ffd84d;
   --marker-ink: #2b2300;
-  --danger: #ff7a6e;
-  --focus: #79a6ff;
-  --shadow-pop: 0 16px 40px -12px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.3);
-  color-scheme: dark;
+}
+
+:root[data-theme='pizarron'] {
+  --paper: #23382e;
+  --surface: #1b2c24;
+  --surface-2: #2b4237;
+  --ink: #eef0e6;
+  --graphite: #a9b8ad;
+  --rule: #3a5146;
+  --dot: #3e584b;
+  --marker: #f3e07a;
+  --marker-ink: #2a2600;
+}
+
+:root[data-theme='plano'] {
+  --paper: #173a63;
+  --surface: #122f52;
+  --surface-2: #1d4472;
+  --ink: #eaf2ff;
+  --graphite: #a6bddb;
+  --rule: #2f5684;
+  --dot: #3a6496;
+  --marker: #ffcf3f;
+  --marker-ink: #3a2c00;
+  --focus: #ffcf3f;
+}
+
+:root[data-theme='celeste'] {
+  --paper: #e6f1fb;
+  --surface: #f7fbff;
+  --surface-2: #dcebf8;
+  --ink: #143559;
+  --graphite: #4f6788;
+  --rule: #c4d8ec;
+  --dot: #b3cde6;
+  --marker: #ffd84d;
+  --marker-ink: #3a2f00;
+  --note-ink: #143559;
+}
+
+:root[data-theme='violeta'] {
+  --paper: #211a33;
+  --surface: #2a2140;
+  --surface-2: #352a50;
+  --ink: #ece6f7;
+  --graphite: #a99cc4;
+  --rule: #3d3158;
+  --dot: #42355f;
+  --marker: #d4b8ff;
+  --marker-ink: #22143d;
+  --focus: #c2a6ff;
+}
+
+:root[data-theme='vino'] {
+  --paper: #e7eff8;
+  --surface: #f6f9fd;
+  --surface-2: #dde7f3;
+  --ink: #351e28;
+  --graphite: #6b5260;
+  --rule: #c9d9ea;
+  --dot: #b7d1ea;
+  --marker: #e7a7bd;
+  --marker-ink: #351e28;
+  --focus: #8a2d4c;
+  --note-ink: #351e28;
+}
+
+:root[data-theme='atardecer'] {
+  --paper: #1d2b36;
+  --surface: #243540;
+  --surface-2: #2e414d;
+  --ink: #ece3dc;
+  --graphite: #a79e9c;
+  --rule: #3d4d55;
+  --dot: #3d4d55;
+  --marker: #d9a878;
+  --marker-ink: #2a1a0a;
+}
+
+:root[data-theme='marino'] {
+  --paper: #131836;
+  --surface: #1a2246;
+  --surface-2: #232d57;
+  --ink: #f3e6e8;
+  --graphite: #9aa8c4;
+  --rule: #2a3a62;
+  --dot: #2d3d66;
+  --marker: #db8384;
+  --marker-ink: #3a0f14;
+  --focus: #8fb0ff;
+}
+
+:root[data-theme='mandarina'] {
+  --paper: #2f3133;
+  --surface: #383b3e;
+  --surface-2: #43474a;
+  --ink: #f2f2ee;
+  --graphite: #a3a8ad;
+  --rule: #4a4e52;
+  --dot: #4c5054;
+  --marker: #f5941e;
+  --marker-ink: #2b1600;
+}
+
+:root[data-theme='lava'] {
+  --paper: #2b2b2b;
+  --surface: #353535;
+  --surface-2: #404040;
+  --ink: #f0efe9;
+  --graphite: #a8a69c;
+  --rule: #4a4a46;
+  --dot: #4a4a46;
+  --marker: #e86a45;
+  --marker-ink: #2a0d03;
+  --focus: #2cc4d4;
 }
 
 *,
@@ -125,9 +258,14 @@ button:disabled {
   color: var(--ink);
 }
 
-:root[data-theme='dark'] .hl {
-  /* Sobre fondo oscuro el trazo se atenúa para que el texto claro siga siendo legible. */
-  --marker: color-mix(in srgb, #ffd84d 42%, transparent);
+:root[data-scheme='dark'] .hl {
+  background-image: linear-gradient(
+    100deg,
+    transparent 0.2em,
+    var(--marker-soft) 0.3em,
+    var(--marker-soft) calc(100% - 0.25em),
+    transparent calc(100% - 0.1em)
+  );
 }
 
 .dot-grid {
@@ -1323,7 +1461,7 @@ button:disabled {
   position: absolute;
   left: 0;
   top: 0;
-  background: #ffffff;
+  background: var(--surface);
   box-shadow: var(--shadow-pop);
   pointer-events: none;
 }
@@ -2102,4 +2240,86 @@ button:disabled {
 
 .rotate-row .numfield {
   width: 84px;
+}
+
+/* ---------- Menú de temas ---------- */
+.theme-menu {
+  position: relative;
+}
+
+.theme-menu__list {
+  width: 300px;
+  max-height: min(560px, calc(100vh - 80px));
+  overflow-y: auto;
+  z-index: 50;
+}
+
+.theme-menu__sep {
+  height: 1px;
+  margin: 0.3rem 0.2rem;
+  background: var(--rule);
+}
+
+.theme-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+}
+
+.theme-item:hover,
+.theme-item:focus-visible {
+  background: var(--surface-2);
+}
+
+.theme-item[aria-checked='true'] {
+  background: color-mix(in srgb, var(--marker) 22%, transparent);
+}
+
+.theme-swatch {
+  flex: none;
+  width: 36px;
+  height: 24px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--rule);
+}
+
+.theme-item__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 24px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--rule);
+  color: var(--graphite);
+}
+
+.theme-item__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.theme-item__name {
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+.theme-item__desc {
+  font-size: var(--text-xs);
+  color: var(--graphite);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.theme-item__check {
+  flex: none;
+  color: var(--ink);
 }
