@@ -7,15 +7,17 @@ import { makeElement, maxZ, useCanvasStore } from './canvas-store';
 import { ElementView } from './elements';
 import {
   HANDLES,
+  angleFrom,
   arrowHead,
   center,
   clampZoom,
   edgePoint,
+  elementBounds,
   elementRect,
   normalizeStroke,
   rectFromPoints,
   rectsIntersect,
-  resizeRect,
+  resizeRotated,
   screenToWorld,
   simplify,
   smoothPath,
@@ -27,9 +29,11 @@ import {
   type Rect,
 } from './geometry';
 import { importFiles, pickAndPlace } from './media';
-import { cssColor, isTextual, type ConnectionProps, type ShapeProps, type ToolId } from './model';
+import { cssColor, isTextual, type ConnectionProps, type ShapeKind, type ShapeProps, type ToolId } from './model';
+import { shapeDef } from './shapes';
 import { escapeHtml } from './sanitize';
-import { drillDown, isGroup, isHidden, isLocked, selectableFor, withDescendants } from './layers';
+import { drillDown, isGroup, isHidden, isLocked, rotateIds, selectableFor, withDescendants } from './layers';
+import type { Doc } from './model';
 
 /** Ids que se mueven al arrastrar lo seleccionado: incluye el contenido de los grupos y omite lo bloqueado. */
 function movableIds(doc: { elements: Record<string, CanvasElement> }, selection: string[]): string[] {
@@ -40,9 +44,10 @@ function movableIds(doc: { elements: Record<string, CanvasElement> }, selection:
 type Gesture =
   | { kind: 'pan'; start: Point; viewStart: { x: number; y: number } }
   | { kind: 'move'; start: Point; origins: Map<string, Point>; started: boolean }
-  | { kind: 'resize'; id: string; handle: Handle; start: Point; rect: Rect; ratio: boolean }
+  | { kind: 'resize'; id: string; handle: Handle; start: Point; rect: Rect; ratio: boolean; rotation: number }
+  | { kind: 'rotate'; ids: string[]; pivot: Point; startAngle: number; base: Doc; rotation0: number }
   | { kind: 'marquee'; start: Point; current: Point; base: string[] }
-  | { kind: 'shape'; shape: 'rect' | 'ellipse'; start: Point; current: Point }
+  | { kind: 'shape'; shape: ShapeKind; start: Point; current: Point }
   | { kind: 'arrow'; start: Point; current: Point; sourceId: string | null }
   | { kind: 'draw'; tool: 'pen' | 'highlighter'; points: number[] };
 
@@ -53,6 +58,7 @@ const CURSORS: Record<ToolId, string> = {
   note: 'crosshair',
   rect: 'crosshair',
   ellipse: 'crosshair',
+  shape: 'crosshair',
   arrow: 'crosshair',
   pen: 'crosshair',
   highlighter: 'crosshair',
@@ -65,6 +71,7 @@ const TOOL_KEYS: Record<string, ToolId> = {
   n: 'note',
   r: 'rect',
   o: 'ellipse',
+  s: 'shape',
   a: 'arrow',
   l: 'arrow',
   p: 'pen',
@@ -100,6 +107,7 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
   const [preview, setPreview] = useState<Gesture | null>(null);
   const [spaceDown, setSpaceDown] = useState(false);
   const [dropActive, setDropActive] = useState(false);
+  const pasteHandled = useRef(true);
 
   const store = useCanvasStore.getState;
   const sorted = useMemo(() => Object.values(doc.elements).sort((a, b) => a.zIndex - b.zIndex), [doc.elements]);
@@ -139,7 +147,7 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
         store().setView(zoomAt(store().view, 1, { x: r.width / 2, y: r.height / 2 }));
       },
       fit: () => {
-        const rect = unionRect(Object.values(store().doc.elements).map(elementRect));
+        const rect = unionRect(Object.values(store().doc.elements).map(elementBounds));
         if (rect) fitRect(rect);
         else fitRect(pagesMode ? { x: 0, y: 0, ...PAGE } : { x: -200, y: -150, w: 400, h: 300 });
       },
@@ -195,7 +203,7 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
       const el = makeElement(
         'text',
         { x: at.x, y: at.y - 14, w: 260, h: 30 },
-        { html: '', plainText: '', color: s.toolStyle.textColor, fontSize: s.toolStyle.fontSize },
+        { html: '', plainText: '', color: s.toolStyle.textColor, fontSize: s.toolStyle.fontSize, fontFamily: s.toolStyle.fontFamily },
         maxZ(s.doc) + 1,
         s.ctx.workspaceId,
       );
@@ -213,7 +221,7 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
       const el = makeElement(
         'note',
         { x: at.x - 100, y: at.y - 100, w: 200, h: 200 },
-        { html: '', plainText: '', fill: s.toolStyle.noteFill, fontSize: s.toolStyle.fontSize },
+        { html: '', plainText: '', fill: s.toolStyle.noteFill, fontSize: s.toolStyle.fontSize, fontFamily: s.toolStyle.fontFamily },
         maxZ(s.doc) + 1,
         s.ctx.workspaceId,
       );
@@ -241,7 +249,7 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
 
     const elId = target.closest('[data-el]')?.getAttribute('data-el') ?? null;
     const connId = target.closest('[data-conn]')?.getAttribute('data-conn') ?? null;
-    const handle = target.closest('[data-handle]')?.getAttribute('data-handle') as Handle | null;
+    const handle = target.closest('[data-handle]')?.getAttribute('data-handle') as Handle | 'rotate' | null;
     const world = toWorld(e);
 
     // Controles del reproductor de audio: funcionan sin arrastrar el elemento.
@@ -265,11 +273,19 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
 
     switch (tool) {
       case 'select': {
-        if (handle && s.selection.length === 1) {
+        if (handle === 'rotate' && s.selection.length === 1) {
+          const el = s.doc.elements[s.selection[0]!];
+          if (!el || isLocked(s.doc, el.id)) return;
+          const pivot = center(isGroup(el) ? elementBounds(el) : elementRect(el));
+          s.beginGesture();
+          start({ kind: 'rotate', ids: [el.id], pivot, startAngle: angleFrom(pivot, world), base: s.doc, rotation0: isGroup(el) ? 0 : (el.rotation ?? 0) });
+          return;
+        }
+        if (handle && handle !== 'rotate' && s.selection.length === 1) {
           const el = s.doc.elements[s.selection[0]!];
           if (!el || isGroup(el) || isLocked(s.doc, el.id)) return;
           s.beginGesture();
-          start({ kind: 'resize', id: el.id, handle, start: world, rect: elementRect(el), ratio: el.type === 'image' });
+          start({ kind: 'resize', id: el.id, handle, start: world, rect: elementRect(el), ratio: el.type === 'image', rotation: el.rotation ?? 0 });
           return;
         }
         if (connId) {
@@ -311,7 +327,8 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
         return;
       case 'rect':
       case 'ellipse':
-        start({ kind: 'shape', shape: tool, start: world, current: world });
+      case 'shape':
+        start({ kind: 'shape', shape: tool === 'shape' ? s.toolStyle.shapeKind : tool, start: world, current: world });
         return;
       case 'arrow': {
         const source = elId && s.doc.elements[elId] ? elId : null;
@@ -356,7 +373,7 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
         return;
       }
       case 'resize': {
-        const r = resizeRect(g.rect, g.handle, world.x - g.start.x, world.y - g.start.y, g.ratio !== e.shiftKey);
+        const r = resizeRotated(g.rect, g.rotation, g.handle, world.x - g.start.x, world.y - g.start.y, g.ratio !== e.shiftKey);
         s.updateDuringGesture((d) => {
           const el = d.elements[g.id];
           if (!el) return d;
@@ -370,11 +387,19 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
         });
         return;
       }
+      case 'rotate': {
+        let delta = angleFrom(g.pivot, world) - g.startAngle;
+        // Mayús: de a 15 grados.
+        if (e.shiftKey) delta = Math.round((g.rotation0 + delta) / 15) * 15 - g.rotation0;
+        s.updateDuringGesture(() => rotateIds(g.base, g.ids, delta));
+        setPreview({ ...g });
+        return;
+      }
       case 'marquee': {
         g.current = world;
         const box = rectFromPoints(g.start, world);
         const hits = Object.values(s.doc.elements)
-          .filter((el) => !isGroup(el) && !isHidden(s.doc, el.id) && !isLocked(s.doc, el.id) && rectsIntersect(box, elementRect(el)))
+          .filter((el) => !isGroup(el) && !isHidden(s.doc, el.id) && !isLocked(s.doc, el.id) && rectsIntersect(box, elementBounds(el)))
           .map((el) => selectableFor(s.doc, el.id, []));
         s.setSelection([...new Set([...g.base, ...hits])]);
         setPreview({ ...g });
@@ -411,14 +436,14 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
         if (g.started) s.endGesture();
         return;
       case 'resize':
+      case 'rotate':
         s.endGesture();
         return;
       case 'shape': {
         let r = rectFromPoints(g.start, g.current);
         if (r.w * s.view.zoom < 6 && r.h * s.view.zoom < 6) {
           // Un clic sin arrastrar crea la figura con un tamaño cómodo.
-          const w = g.shape === 'rect' ? 180 : 140;
-          const h = g.shape === 'rect' ? 110 : 140;
+          const { w, h } = shapeDef(g.shape).size;
           r = { x: g.start.x - w / 2, y: g.start.y - h / 2, w, h };
         }
         const props: ShapeProps = {
@@ -429,6 +454,7 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
           html: '',
           plainText: '',
           fontSize: s.toolStyle.fontSize,
+          fontFamily: s.toolStyle.fontFamily,
         };
         s.addElement(makeElement('shape', { ...r, w: Math.max(r.w, 24), h: Math.max(r.h, 24) }, props as unknown as Record<string, unknown>, z, s.ctx.workspaceId));
         s.setTool('select');
@@ -530,6 +556,20 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
       }
       if (mod && key === 'y') return void (e.preventDefault(), s.redo());
       if (mod && key === 'd') return void (e.preventDefault(), s.duplicateSelection());
+      if (mod && key === 'c' && s.selection.length) {
+        // El evento «copy» también lo hace; esto asegura la copia interna aunque no llegue.
+        s.copySelection();
+        return;
+      }
+      if (mod && key === 'v' && !e.shiftKey) {
+        pasteHandled.current = false;
+        // Si en un momento no llega el evento «paste» del sistema, se pega la copia interna.
+        window.setTimeout(() => {
+          if (!pasteHandled.current && store().clipboard) store().paste();
+          pasteHandled.current = true;
+        }, 120);
+        return;
+      }
       if (mod && key === 'g') return void (e.preventDefault(), e.shiftKey ? s.ungroupSelection() : s.groupSelection());
       if (mod && (e.code === 'BracketRight' || key === ']' || key === '}')) {
         return void (e.preventDefault(), s.reorderSelection(e.shiftKey ? 'front' : 'forward'));
@@ -613,6 +653,7 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
       if (cut) s.deleteSelection();
     };
     const onPaste = async (e: ClipboardEvent) => {
+      pasteHandled.current = true;
       if (dialogOpen() || isTypingTarget(e.target)) return;
       const s = store();
       if (!s.ctx || !e.clipboardData) return;
@@ -640,7 +681,7 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
         const el = makeElement(
           'text',
           { x: at.x - 150, y: at.y - 20, w: 300, h: 30 },
-          { html: escapeHtml(text.slice(0, 20_000)), plainText: text.slice(0, 20_000), color: s.toolStyle.textColor, fontSize: s.toolStyle.fontSize },
+          { html: escapeHtml(text.slice(0, 20_000)), plainText: text.slice(0, 20_000), color: s.toolStyle.textColor, fontSize: s.toolStyle.fontSize, fontFamily: s.toolStyle.fontFamily },
           maxZ(s.doc) + 1,
           s.ctx.workspaceId,
         );
@@ -683,7 +724,7 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
     .map((id) => doc.elements[id])
     .filter((x): x is CanvasElement => !!x && !isHidden(doc, x.id));
   const visible = sorted.filter((el) => !isGroup(el) && !isHidden(doc, el.id));
-  const groupRect = selectedElements.length > 1 ? unionRect(selectedElements.map(elementRect)) : null;
+  const groupRect = selectedElements.length > 1 ? unionRect(selectedElements.map(elementBounds)) : null;
   const cursor = preview?.kind === 'pan' ? 'grabbing' : spaceDown ? 'grab' : CURSORS[tool];
   const gridSize = 22 * view.zoom;
 
@@ -738,11 +779,21 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
       {/* Selección y manijas, en coordenadas de pantalla para que tengan tamaño fijo. */}
       <div className="canvas__overlay">
         {selectedElements.map((el) => (
-          <SelectionBox key={el.id} rect={elementRect(el)} view={view} dashed={selectedElements.length > 1} />
+          <SelectionBox key={el.id} rect={elementRect(el)} rotation={el.rotation ?? 0} view={view} dashed={selectedElements.length > 1} />
         ))}
-        {groupRect && <SelectionBox rect={groupRect} view={view} />}
-        {single && !editingId && tool === 'select' && !isGroup(single) && !isLocked(doc, single.id) && !isHidden(doc, single.id) && (
-          <Handles rect={elementRect(single)} view={view} handles={single.type === 'text' ? ['e', 'w'] : HANDLES} />
+        {groupRect && <SelectionBox rect={groupRect} rotation={0} view={view} />}
+        {single && !editingId && tool === 'select' && !isLocked(doc, single.id) && !isHidden(doc, single.id) && (
+          <Handles
+            rect={elementRect(single)}
+            rotation={single.rotation ?? 0}
+            view={view}
+            handles={isGroup(single) ? [] : single.type === 'text' ? ['e', 'w'] : HANDLES}
+          />
+        )}
+        {preview?.kind === 'rotate' && single && (
+          <div className="angle-badge" style={angleBadgePos(elementBounds(single), view)}>
+            {Math.round(single.rotation ?? 0)}°
+          </div>
         )}
         {preview?.kind === 'marquee' && <Marquee g={preview} view={view} />}
       </div>
@@ -760,6 +811,13 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
       )}
     </div>
   );
+}
+
+/** Contorno usado para que las flechas toquen el borde de la figura. */
+function outlineOf(el: CanvasElement): 'rect' | 'ellipse' | 'diamond' {
+  if (el.rotation) return 'rect';
+  const shape = el.type === 'shape' ? (el.properties as unknown as ShapeProps).shape : undefined;
+  return shape === 'ellipse' ? 'ellipse' : shape === 'diamond' ? 'diamond' : 'rect';
 }
 
 function toggle(list: string[], id: string): string[] {
@@ -783,17 +841,17 @@ function ConnectionsLayer({
   selected: Set<string>;
 }) {
   return (
-    <svg className="connections" width="1" height="1" overflow="visible">
+    // Las flechas entre elementos van por encima de todo: así un fondo (p. ej. una imagen) no las tapa.
+    <svg className="connections" width="1" height="1" overflow="visible" style={{ zIndex: 1_000_000 }}>
       {Object.values(connections).map((c) => {
         const a = elements[c.sourceElementId];
         const b = elements[c.targetElementId];
         if (!a || !b || isHidden({ elements, connections }, a.id) || isHidden({ elements, connections }, b.id)) return null;
         const p = c.properties as ConnectionProps;
-        const ra = elementRect(a);
-        const rb = elementRect(b);
-        const isEllipse = (el: CanvasElement) => (el.properties as unknown as ShapeProps).shape === 'ellipse';
-        const start = edgePoint(ra, center(rb), isEllipse(a), 4);
-        const end = edgePoint(rb, center(ra), isEllipse(b), 6);
+        const ra = elementBounds(a);
+        const rb = elementBounds(b);
+        const start = edgePoint(ra, center(rb), outlineOf(a), 4);
+        const end = edgePoint(rb, center(ra), outlineOf(b), 6);
         const width = p.width ?? 2;
         const head = arrowHead(start, end, 10 + width * 2);
         const color = cssColor(p.color);
@@ -827,6 +885,20 @@ function GesturePreview({ g }: { g: Gesture }) {
   const elements = useCanvasStore((s) => s.doc.elements);
   if (g.kind === 'shape') {
     const r = rectFromPoints(g.start, g.current);
+    const def = shapeDef(g.shape);
+    if (def.path) {
+      return (
+        <svg className="preview-svg el--preview" width="1" height="1" overflow="visible">
+          <path
+            transform={`translate(${r.x} ${r.y})`}
+            d={def.path(Math.max(r.w, 1), Math.max(r.h, 1)).outline}
+            fill={cssColor(style.shapeFill)}
+            stroke={cssColor(style.shapeStroke)}
+            strokeWidth={2}
+          />
+        </svg>
+      );
+    }
     return (
       <div
         className={`el el--shape el--${g.shape} el--preview`}
@@ -836,7 +908,7 @@ function GesturePreview({ g }: { g: Gesture }) {
   }
   if (g.kind === 'arrow') {
     const src = g.sourceId ? elements[g.sourceId] : undefined;
-    const start = src ? edgePoint(elementRect(src), g.current, (src.properties as unknown as ShapeProps).shape === 'ellipse', 4) : g.start;
+    const start = src ? edgePoint(elementRect(src), g.current, outlineOf(src), 4) : g.start;
     const head = arrowHead(start, g.current, 14);
     const color = cssColor(style.arrowColor);
     return (
@@ -872,23 +944,36 @@ function screenRect(rect: Rect, view: { x: number; y: number; zoom: number }) {
   return { left: p.x, top: p.y, width: rect.w * view.zoom, height: rect.h * view.zoom };
 }
 
-function SelectionBox({ rect, view, dashed }: { rect: Rect; view: { x: number; y: number; zoom: number }; dashed?: boolean }) {
-  return <div className={`selbox${dashed ? ' selbox--item' : ''}`} style={screenRect(rect, view)} />;
+type ViewT = { x: number; y: number; zoom: number };
+
+/** Caja en pantalla girada igual que el elemento (alrededor de su centro). */
+function rotatedFrame(rect: Rect, view: ViewT, rotation: number): React.CSSProperties {
+  return { ...screenRect(rect, view), transform: rotation ? `rotate(${rotation}deg)` : undefined };
 }
 
-function Handles({ rect, view, handles }: { rect: Rect; view: { x: number; y: number; zoom: number }; handles: Handle[] }) {
-  const r = screenRect(rect, view);
+function SelectionBox({ rect, view, dashed, rotation }: { rect: Rect; view: ViewT; dashed?: boolean; rotation: number }) {
+  return <div className={`selbox${dashed ? ' selbox--item' : ''}`} style={rotatedFrame(rect, view, rotation)} />;
+}
+
+function Handles({ rect, view, handles, rotation }: { rect: Rect; view: ViewT; handles: Handle[]; rotation: number }) {
   const pos = (h: Handle) => ({
-    left: r.left + (h.includes('w') ? 0 : h.includes('e') ? r.width : r.width / 2),
-    top: r.top + (h.includes('n') ? 0 : h.includes('s') ? r.height : r.height / 2),
+    left: h.includes('w') ? '0%' : h.includes('e') ? '100%' : '50%',
+    top: h.includes('n') ? '0%' : h.includes('s') ? '100%' : '50%',
   });
   return (
-    <>
+    <div className="handles" style={rotatedFrame(rect, view, rotation)}>
       {handles.map((h) => (
         <div key={h} className={`handle handle--${h}`} data-handle={h} style={pos(h)} />
       ))}
-    </>
+      <div className="handle-stem" aria-hidden />
+      <div className="handle handle--rotate" data-handle="rotate" title="Girar (Mayús: de a 15°)" />
+    </div>
   );
+}
+
+function angleBadgePos(bounds: Rect, view: ViewT): React.CSSProperties {
+  const p = worldToScreen({ x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h }, view);
+  return { left: p.x, top: p.y + 14 };
 }
 
 function Marquee({ g, view }: { g: Extract<Gesture, { kind: 'marquee' }>; view: { x: number; y: number; zoom: number } }) {

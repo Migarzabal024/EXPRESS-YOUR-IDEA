@@ -1,7 +1,7 @@
 {
   "name": "@eyi/desktop",
   "productName": "Express Your Idea",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Pizarra digital para capturar, organizar y desarrollar ideas.",
   "author": "Express Your Idea",

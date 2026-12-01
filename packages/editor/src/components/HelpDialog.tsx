@@ -38,6 +38,13 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose(): void }
             barra <kbd>Espacio</kbd> y arrastra; <kbd>Ctrl</kbd> + rueda del mouse hace zoom.
             También puedes arrastrar imágenes y audios desde tu computadora. Todo se guarda solo.
           </p>
+          <p>
+            El botón <strong>Formas</strong> trae figuras para diagramas de flujo (rombo, cilindro,
+            prisma y más). La <strong>tipografía</strong> se elige en el panel derecho. Para{' '}
+            <strong>girar</strong>, arrastra la manija redonda de arriba del objeto.{' '}
+            <kbd>Ctrl</kbd> + <kbd>C</kbd> y <kbd>Ctrl</kbd> + <kbd>V</kbd> copian y pegan lo
+            seleccionado.
+          </p>
         </section>
         <section>
           <h3 className="help__title">Capas y grupos</h3>

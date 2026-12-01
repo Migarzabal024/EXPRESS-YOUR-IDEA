@@ -173,3 +173,38 @@ describe('ocultar, bloquear y renombrar', () => {
     expect(layerName(doc().elements[a]!)).toBe('Tareas');
   });
 });
+
+describe('rotación', () => {
+  it('un elemento suelto gira sobre su centro', () => {
+    const a = add(0);
+    s().setSelection([a]);
+    s().rotateSelection(45);
+    expect(doc().elements[a]).toMatchObject({ positionX: 0, positionY: 0, rotation: 45 });
+    s().rotateSelection(-45);
+    expect(doc().elements[a]!.rotation).toBe(0);
+  });
+
+  it('un grupo gira entero alrededor de su centro y su recuadro se ajusta', () => {
+    const a = add(0, 0);
+    const b = add(200, 0);
+    s().setSelection([a, b]);
+    s().groupSelection();
+    const g = s().selection[0]!;
+    s().rotateSelection(90);
+    // El grupo medía 300 × 100 con centro en (150, 50): girado queda de 100 × 300.
+    expect(doc().elements[a]!.rotation).toBe(90);
+    expect(doc().elements[b]!.rotation).toBe(90);
+    expect(doc().elements[g]!.width).toBeCloseTo(100);
+    expect(doc().elements[g]!.height).toBeCloseTo(300);
+    expect(doc().elements[a]!.positionY).toBeCloseTo(-100);
+    expect(doc().elements[b]!.positionY).toBeCloseTo(100);
+  });
+
+  it('lo bloqueado no gira', () => {
+    const a = add(0);
+    s().toggleLocked([a]);
+    s().setSelection([a]);
+    s().rotateSelection(30);
+    expect(doc().elements[a]!.rotation).toBe(0);
+  });
+});

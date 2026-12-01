@@ -4,8 +4,10 @@ import type { CanvasElement } from '@eyi/core';
 import { useApi } from '../api-context';
 import { useCanvasStore } from './canvas-store';
 import { arrowHead, smoothPath, type Point } from './geometry';
+import { shapeDef } from './shapes';
 import {
   cssColor,
+  fontCss,
   type MediaProps,
   type NoteProps,
   type ShapeProps,
@@ -31,6 +33,8 @@ function baseStyle(el: CanvasElement): CSSProperties {
     width: el.width,
     height: el.height,
     zIndex: el.zIndex,
+    // La rotación se aplica alrededor del centro del elemento.
+    transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
   };
 }
 
@@ -65,6 +69,30 @@ function renderElement(el: CanvasElement, editing: boolean, projectId: string) {
       const p = el.properties as unknown as ShapeProps;
       if (p.shape === 'arrow') return <FreeArrow el={el} />;
       const filled = p.fill && p.fill !== 'none';
+      const def = shapeDef(p.shape);
+      if (def.path) {
+        // Figuras de diagrama: contorno SVG del tamaño exacto del elemento y texto con margen.
+        const sw = p.strokeWidth ?? 2;
+        const w = Math.max(1, el.width - sw);
+        const h = Math.max(1, el.height - sw);
+        const outline = def.path(w, h);
+        const [t, rgt, b, l] = def.textInset;
+        const stroke = sw > 0 ? cssColor(p.stroke) : 'none';
+        const dash = p.dashed ? `${sw * 3} ${sw * 2.5}` : undefined;
+        return (
+          <div className={`el el--shape el--svgshape el--${p.shape}`} data-el={el.id} style={baseStyle(el)}>
+            <svg className="shape__svg" width={el.width} height={el.height} overflow="visible">
+              <g transform={`translate(${sw / 2} ${sw / 2})`}>
+                <path d={outline.outline} fill={cssColor(p.fill ?? 'none')} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" strokeDasharray={dash} className="shape__body" />
+                {outline.details && <path d={outline.details} fill="none" stroke={stroke} strokeWidth={sw} strokeLinejoin="round" strokeDasharray={dash} />}
+              </g>
+            </svg>
+            <div className="shape__text" style={{ padding: `${t}% ${rgt}% ${b}% ${l}%` }}>
+              <RichText el={el} editing={editing} inkFallback={filled ? DARK_INK : 'var(--ink)'} centered />
+            </div>
+          </div>
+        );
+      }
       return (
         <div
           className={`el el--shape el--${p.shape}`}
@@ -186,6 +214,7 @@ function RichText({ el, editing, inkFallback, autoHeight, padding = 0, centered 
       style={{
         color: cssColor(p.color, inkFallback),
         fontSize: p.fontSize ?? 18,
+        fontFamily: fontCss(p.fontFamily),
         textAlign: p.align ?? (centered ? 'center' : 'left'),
       }}
     />

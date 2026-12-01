@@ -12,11 +12,25 @@ export type ToolId =
   | 'note'
   | 'rect'
   | 'ellipse'
+  | 'shape'
   | 'arrow'
   | 'pen'
   | 'highlighter';
 
-export type ShapeKind = 'rect' | 'ellipse' | 'arrow';
+export type ShapeKind =
+  | 'rect'
+  | 'rounded'
+  | 'ellipse'
+  | 'diamond'
+  | 'parallelogram'
+  | 'triangle'
+  | 'hexagon'
+  | 'cylinder'
+  | 'document'
+  | 'cube'
+  | 'star'
+  | 'blockArrow'
+  | 'arrow';
 
 /** 'ink' = color de tinta del tema (oscuro en tema claro, claro en tema oscuro). */
 export type ColorValue = string;
@@ -26,6 +40,8 @@ export interface TextProps {
   plainText?: string;
   color?: ColorValue;
   fontSize?: number;
+  /** Id de la tipografía (ver FONTS). */
+  fontFamily?: string;
   align?: 'left' | 'center' | 'right';
 }
 
@@ -118,6 +134,26 @@ export const HIGHLIGHTER_COLORS = [
 ];
 
 export const PEN_WIDTHS = [2, 4, 8];
+
+/**
+ * Tipografías incluidas en la aplicación (funcionan sin internet). El id se guarda en
+ * `properties.fontFamily`; si falta, se usa la primera.
+ */
+export const FONTS = [
+  { id: 'moderna', name: 'Moderna', css: "'Bricolage Grotesque Variable', system-ui, sans-serif" },
+  { id: 'sencilla', name: 'Sencilla', css: "'Inter Variable', system-ui, sans-serif" },
+  { id: 'redondeada', name: 'Redondeada', css: "'Nunito Variable', system-ui, sans-serif" },
+  { id: 'libro', name: 'Libro', css: "'Lora Variable', Georgia, serif" },
+  { id: 'titular', name: 'Titular', css: "'Playfair Display Variable', Georgia, serif" },
+  { id: 'condensada', name: 'Condensada', css: "'Oswald Variable', 'Arial Narrow', sans-serif" },
+  { id: 'manuscrita', name: 'Manuscrita', css: "'Caveat Variable', 'Segoe Print', cursive" },
+  { id: 'marcador', name: 'Marcador', css: "'Permanent Marker', 'Segoe Print', cursive" },
+  { id: 'codigo', name: 'Código', css: "'JetBrains Mono Variable', Consolas, monospace" },
+] as const;
+
+export function fontCss(id: string | undefined): string {
+  return (FONTS.find((f) => f.id === id) ?? FONTS[0]).css;
+}
 export const HIGHLIGHTER_WIDTHS = [12, 20, 32];
 export const FONT_SIZES = [14, 18, 24, 32, 48];
 
@@ -134,6 +170,9 @@ export interface ToolStyle {
   shapeStroke: ColorValue;
   textColor: ColorValue;
   fontSize: number;
+  fontFamily: string;
+  /** Figura que crea la herramienta «Formas». */
+  shapeKind: ShapeKind;
   penColor: ColorValue;
   penWidth: number;
   highlighterColor: string;
@@ -147,6 +186,8 @@ export const DEFAULT_TOOL_STYLE: ToolStyle = {
   shapeStroke: 'ink',
   textColor: 'ink',
   fontSize: 18,
+  fontFamily: 'moderna',
+  shapeKind: 'diamond',
   penColor: 'ink',
   penWidth: 4,
   highlighterColor: '#FFD84D',
