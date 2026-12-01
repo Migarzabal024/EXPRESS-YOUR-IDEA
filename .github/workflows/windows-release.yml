@@ -52,7 +52,8 @@ jobs:
         if: env.TAG != ''
         shell: bash
         run: |
-          VERSION="${TAG#v}"
+          # Acepta la etiqueta con "v" o "V" adelante (v0.4.0, V0.4.0 o 0.4.0).
+          VERSION="${TAG#[vV]}"
           echo "Versión: $VERSION"
           for f in package.json apps/desktop/package.json; do
             node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('$f'));p.version='$VERSION';fs.writeFileSync('$f',JSON.stringify(p,null,2)+'\n')"
