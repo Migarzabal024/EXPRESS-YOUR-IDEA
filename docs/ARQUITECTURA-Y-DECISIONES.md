@@ -173,8 +173,8 @@ Actualizado: 01/12/2026 (v0.4.0: tipografías, figuras de diagrama, rotación)
 1. Fundamentos ✅ (búsqueda de proyectos, buscador interno, instalador para terceros)
 2. Lienzo ✅ (selección, zoom, textos/notas/formas con formato, deshacer y rehacer, guardado
    automático; clic en resultado de búsqueda → enfocar elemento)
-3. Contenido visual: imágenes, audio, dibujo, resaltador, conectores y panel de recursos ✅;
-   faltan rotación y guías inteligentes
+3. Contenido visual: imágenes, audio, dibujo, resaltador, conectores, figuras para diagramas,
+   tipografías, rotación y panel de recursos ✅; faltan guías inteligentes
 4. Organización: panel de capas, grupos, ocultar/bloquear y propiedades ✅; faltan páginas,
    marcos y contenedores
 5. Persistencia, audio y exportación (autoguardado, respaldos, WaveSurfer, PDF, imagen, `.eyi`)
