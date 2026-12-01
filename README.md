@@ -220,7 +220,7 @@ botón **?** muestra una ayuda rápida.
 
 | Etapa | Contenido | Estado |
 |---|---|---|
-| 1. Fundamentos | Monorepo, Electron seguro, SQLite con migraciones, gestión de proyectos y espacios, búsqueda de proyectos (exacta y por color), buscador interno por proyecto, tema claro/oscuro, ayuda, instalador de Windows | ✅ Terminada |
+| 1. Fundamentos | Monorepo, Electron seguro, SQLite con migraciones, gestión de proyectos y espacios, búsqueda de proyectos (exacta y por color), buscador interno por proyecto, temas de color, ayuda, instalador de Windows | ✅ Terminada |
 | 2. Lienzo | Lienzo infinito con zoom y desplazamiento, selección, mover y redimensionar, textos y notas con formato (negrita, cursiva, subrayado, resaltado), rectángulos y círculos con texto, deshacer/rehacer, guardado automático | ✅ Terminada |
 | 3. Contenido visual | ✅ Imágenes, audio con reproductor, dibujo libre, resaltador, flechas que relacionan elementos, figuras para diagramas, tipografías, rotación, colores, panel de recursos. Pendiente: guías inteligentes | En curso |
 | 4. Organización | ✅ Panel de capas, grupos y subgrupos, ocultar y bloquear, panel de propiedades. Pendiente: páginas, marcos y contenedores | En curso |
@@ -333,13 +333,23 @@ Cuatro sectores, como define el MVP: **barra lateral** (buscador, espacios, tipo
 recursos), **barra superior** (herramientas, deshacer/rehacer, zoom, estado de guardado),
 **lienzo central** y **panel de propiedades** de lo seleccionado.
 
-| Tema claro | Tema oscuro |
+### Temas de color
+
+Botón de la **paleta** con 11 temas: Papel, Noche, Pizarrón, Plano, Celeste, Violeta, Vino y
+cielo, Atardecer, Rosa marino, Mandarina y Lava, más **Igual que Windows**. Las notas y figuras se
+adaptan a cada tema sin cambiar lo guardado.
+
+<p align="center">
+  <img src="docs/images/25-temas-de-color.png" alt="El mismo lienzo en nueve temas de color" width="760" />
+</p>
+
+| Menú de temas | Tema oscuro (Noche) |
 |---|---|
-| ![Espacio de trabajo, tema claro](docs/images/09-espacio-de-trabajo.png) | ![Espacio de trabajo, tema oscuro](docs/images/10-espacio-de-trabajo-oscuro.png) |
+| ![Menú de temas con muestras de color](docs/images/24-menu-de-temas.png) | ![Espacio de trabajo, tema oscuro](docs/images/10-espacio-de-trabajo-oscuro.png) |
 
 ### Además
 
-- **Tema claro y oscuro**, recordado entre sesiones.
+- **11 temas de color** (y uno que sigue a Windows), recordados entre sesiones.
 - **Ayuda** dentro de la app: dónde se guarda el trabajo, cómo llevarlo a otra PC, cómo buscar y cómo recuperar algo eliminado.
 - **Mensajes de error comprensibles** y registro técnico aparte (`%APPDATA%\Express Your Idea\logs\main.log`).
 
@@ -359,7 +369,7 @@ npm run dev        # abre la app en modo desarrollo
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Abre la aplicación con recarga en caliente (la primera vez descarga Electron, unos 100 MB) |
-| `npm test` | Ejecuta las pruebas (89 pruebas: proyectos, base de datos, lienzo, capas y grupos, rotación, recursos, búsqueda, filtros, geometría, errores) |
+| `npm test` | Ejecuta las pruebas (93 pruebas: proyectos, base de datos, lienzo, capas y grupos, rotación, temas, recursos, búsqueda, filtros, geometría, errores) |
 | `npm run typecheck` | Verifica los tipos de TypeScript en todo el monorepo |
 | `npm run build` | Compila la aplicación |
 | `npm run dist:win` | Genera el instalador de Windows en `apps/desktop/release/` |

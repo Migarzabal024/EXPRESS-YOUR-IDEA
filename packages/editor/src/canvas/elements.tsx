@@ -7,6 +7,7 @@ import { arrowHead, smoothPath, type Point } from './geometry';
 import { shapeDef } from './shapes';
 import {
   cssColor,
+  inkOnFill,
   fontCss,
   type MediaProps,
   type NoteProps,
@@ -16,7 +17,6 @@ import {
 } from './model';
 import { sanitizeHtml } from './sanitize';
 
-const DARK_INK = '#1D2433';
 
 interface ElementViewProps {
   el: CanvasElement;
@@ -59,16 +59,15 @@ function renderElement(el: CanvasElement, editing: boolean, projectId: string) {
         <div
           className="el el--note"
           data-el={el.id}
-          style={{ ...baseStyle(el), background: p.fill ?? '#FFE58A' }}
+          style={{ ...baseStyle(el), background: cssColor(p.fill ?? '#FFE58A') }}
         >
-          <RichText el={el} editing={editing} autoHeight="grow" inkFallback={DARK_INK} padding={28} />
+          <RichText el={el} editing={editing} autoHeight="grow" inkFallback={inkOnFill(p.fill ?? '#FFE58A')} padding={28} />
         </div>
       );
     }
     case 'shape': {
       const p = el.properties as unknown as ShapeProps;
       if (p.shape === 'arrow') return <FreeArrow el={el} />;
-      const filled = p.fill && p.fill !== 'none';
       const def = shapeDef(p.shape);
       if (def.path) {
         // Figuras de diagrama: contorno SVG del tamaño exacto del elemento y texto con margen.
@@ -88,7 +87,7 @@ function renderElement(el: CanvasElement, editing: boolean, projectId: string) {
               </g>
             </svg>
             <div className="shape__text" style={{ padding: `${t}% ${rgt}% ${b}% ${l}%` }}>
-              <RichText el={el} editing={editing} inkFallback={filled ? DARK_INK : 'var(--ink)'} centered />
+              <RichText el={el} editing={editing} inkFallback={inkOnFill(p.fill)} centered />
             </div>
           </div>
         );
@@ -105,7 +104,7 @@ function renderElement(el: CanvasElement, editing: boolean, projectId: string) {
             borderStyle: p.dashed ? 'dashed' : 'solid',
           }}
         >
-          <RichText el={el} editing={editing} inkFallback={filled ? DARK_INK : 'var(--ink)'} centered />
+          <RichText el={el} editing={editing} inkFallback={inkOnFill(p.fill)} centered />
         </div>
       );
     }

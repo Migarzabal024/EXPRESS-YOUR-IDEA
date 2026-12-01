@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import { CanvasModeSchema } from './canvas';
 
-export const ThemeSchema = z.enum(['light', 'dark', 'system']);
+import { THEME_IDS } from './themes';
+
+/** «system» = Igual que Windows (Papel o Noche). El resto, en `themes.ts`. */
+export const ThemeSchema = z.enum(['system', ...THEME_IDS]);
 export type Theme = z.infer<typeof ThemeSchema>;
 
 /** Preferencias de la aplicación. Son globales: no pertenecen a ningún proyecto. */

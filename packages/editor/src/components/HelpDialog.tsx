@@ -56,6 +56,14 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose(): void }
           </p>
         </section>
         <section>
+          <h3 className="help__title">Temas de color</h3>
+          <p>
+            El botón de la <strong>paleta</strong>, arriba a la derecha, cambia el aspecto de la app:
+            Papel, Noche, Pizarrón, Plano, Celeste, Violeta y más. Se recuerda al volver a abrirla y
+            no cambia tus proyectos.
+          </p>
+        </section>
+        <section>
           <h3 className="help__title">Copiar o llevar un proyecto a otra computadora</h3>
           <p>
             Copia la carpeta del proyecto completa (por ejemplo, a un pendrive o a OneDrive). En la

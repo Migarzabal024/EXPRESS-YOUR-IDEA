@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Project, ProjectSnapshot, Theme, UserSettings, Workspace } from '@eyi/core';
+import { resolveThemeId, type Project, type ProjectSnapshot, type Theme, type ThemeId, type UserSettings, type Workspace } from '@eyi/core';
 import { EMPTY_FILTERS, type ProjectFilters } from './project-filters';
 
 type Screen =
@@ -97,7 +97,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
 }));
 
-export function resolveTheme(theme: Theme | undefined): 'light' | 'dark' {
-  if (theme === 'light' || theme === 'dark') return theme;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+/** Tema que se ve en pantalla («Igual que Windows» se resuelve a Papel o Noche). */
+export function resolveTheme(theme: Theme | undefined): ThemeId {
+  return resolveThemeId(theme, window.matchMedia('(prefers-color-scheme: dark)').matches);
 }

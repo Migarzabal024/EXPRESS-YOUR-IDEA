@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { mkdir } from 'node:fs/promises';
-import { app, BrowserWindow, dialog, nativeTheme, shell, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, shell, type IpcMainInvokeEvent } from 'electron';
 import { ProjectService } from '@eyi/core';
 import { NodeFileSystem, SqliteAppRegistry, SqliteProjectRepository } from '@eyi/storage-sqlite';
 import { applyTheme, registerIpc } from './ipc';
@@ -25,6 +25,9 @@ function isTrustedSender(event: IpcMainInvokeEvent): boolean {
   return isTrustedUrl(event.senderFrame?.url ?? '');
 }
 
+/** Color de fondo de la ventana: el del tema elegido (evita un destello al abrir). */
+let windowBackground = '#f3f5f8';
+
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1360,
@@ -33,7 +36,7 @@ function createWindow(): BrowserWindow {
     minHeight: 600,
     show: false,
     title: 'Express Your Idea',
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#14161C' : '#F7F7F9',
+    backgroundColor: windowBackground,
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -85,7 +88,7 @@ async function bootstrap(): Promise<void> {
   const service = new ProjectService(repository, registry, new NodeFileSystem());
 
   const settings = await service.getSettings();
-  applyTheme(settings.theme);
+  windowBackground = applyTheme(settings.theme);
 
   const guard = new PathGuard();
   guard.allow(settings.defaultStoragePath);

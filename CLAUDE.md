@@ -52,3 +52,5 @@ alcance en `docs/MVP-0.1.md`.
 Papel con cuadrícula de puntos, tinta grafito, un único acento amarillo resaltador (`#FFD84D`),
 tipografía Bricolage Grotesque incluida localmente (la app funciona sin internet). Tokens en
 `packages/editor/src/styles/app.css`.
+Temas de color: datos en `packages/core/src/domain/themes.ts` y tokens por tema en `app.css`
+(`:root[data-theme='…']`). Todo color de la interfaz sale de esos tokens, nunca un hex fijo.

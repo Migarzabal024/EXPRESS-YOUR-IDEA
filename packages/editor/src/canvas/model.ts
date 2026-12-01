@@ -157,9 +157,25 @@ export function fontCss(id: string | undefined): string {
 export const HIGHLIGHTER_WIDTHS = [12, 20, 32];
 export const FONT_SIZES = [14, 18, 24, 32, 48];
 
+const NOTE_SET = new Set(NOTE_COLORS.map((c) => c.value.toUpperCase()));
+
+/**
+ * Color CSS de un valor guardado. Los colores de nota se mezclan con el papel del tema
+ * (`--note-mix`): en los temas oscuros se ven un poco más apagados y teñidos del tema, sin cambiar
+ * lo que se guarda en el proyecto.
+ */
+/** Tinta para el texto sobre un relleno: sobre el blanco (la hoja del tema) va la tinta del tema. */
+export function inkOnFill(fill: ColorValue | undefined): string {
+  if (!fill || fill === 'none') return 'var(--ink)';
+  return fill.toUpperCase() === '#FFFFFF' ? 'var(--ink)' : 'var(--note-ink)';
+}
+
 export function cssColor(value: ColorValue | undefined, fallback = 'var(--ink)'): string {
   if (!value || value === 'ink') return fallback;
   if (value === 'none') return 'transparent';
+  // El blanco es «el color de la hoja»: en cada tema toma el color de sus paneles.
+  if (value.toUpperCase() === '#FFFFFF') return 'var(--sheet)';
+  if (NOTE_SET.has(value.toUpperCase())) return `color-mix(in srgb, ${value} var(--note-mix, 100%), var(--paper))`;
   return value;
 }
 
