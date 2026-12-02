@@ -3,7 +3,7 @@
 Registro de las decisiones de producto y técnicas tomadas hasta ahora, y de las que quedan
 por cerrar. Se actualiza en cada etapa.
 
-Actualizado: 01/12/2026 (v0.5.0: temas de color)
+Actualizado: 02/12/2026 (v0.6.0: opacidad, links, reproductor y grabador)
 
 ## Decisiones de producto
 
@@ -105,6 +105,20 @@ Actualizado: 01/12/2026 (v0.5.0: temas de color)
   mezclan con el papel (`--note-mix`) y se escribe sobre ellas con el color del papel; el relleno
   blanco es «la hoja» (`--sheet`, el color de los paneles) con la tinta del tema.
 
+### Opacidad, links, reproductor y grabador (v0.6.0)
+
+- **Opacidad** de notas y figuras con relleno (`fillOpacity`) e **intensidad del texto**
+  (`textOpacity`, mínimo 20 %), con controles deslizantes que valen un solo paso de Deshacer.
+  Por debajo del 60 % de opacidad el texto usa la tinta del tema para seguir leyéndose.
+- **Hipervínculos solo a páginas web** (decisión de la persona usuaria): links dentro del texto
+  (Ctrl+K o botón de la barra de formato) y un enlace por objeto (`properties.link`) que se muestra
+  como una etiqueta debajo. Un clic abre el navegador; mientras se escribe, Ctrl+clic.
+- **Reproductor de audios de la computadora**, no solo música (decisión de la persona usuaria):
+  lista de archivos elegidos con el selector, que no se copian; sigue sonando entre pantallas;
+  aleatorio, repetir, volumen y teclas multimedia. No forma parte de los proyectos.
+- **Grabador** con el micrófono: la grabación se guarda en `assets/audio` del proyecto (`.weba`,
+  Opus) y aparece en el lienzo como cualquier audio. Al grabar se pausa la música.
+
 ## Decisiones técnicas
 
 - Monorepo con npm workspaces: `packages/core` (dominio, casos de uso, contrato `EyiApi`),
@@ -179,6 +193,19 @@ Actualizado: 01/12/2026 (v0.5.0: temas de color)
   tokens completos en `app.css` bajo `:root[data-theme='…']`; `data-scheme` agrupa claros y
   oscuros. `light` y `dark` se conservan como identificadores de Papel y Noche, así las
   preferencias anteriores siguen valiendo. La columna es texto: sumar un tema no requiere migración.
+- Links: `normalizeWebUrl` (`packages/core/src/domain/links.ts`) acepta solo http/https; lo usan
+  `sanitizeHtml` (descarta cualquier otro `<a>`), el panel y el proceso principal antes de
+  `shell.openExternal` (canal `system:openExternal`). Así un proyecto modificado afuera no puede
+  abrir programas ni archivos.
+- Reproductor: la lista vive en `reproductor.json` (datos de la app), con escritura atómica; solo
+  rutas absolutas a archivos de audio. Se sirve por el esquema `eyi-media://track/<id>`: la
+  interfaz nunca ve rutas y no puede pedir un archivo que no esté en la lista. Un único `Audio`
+  fuera de las pantallas (`packages/editor/src/player`). Preferencias de volumen y repetición en
+  `localStorage` (se pierden sin daño si no está disponible).
+- Grabador: `getUserMedia` + `MediaRecorder`. Permisos del navegador interno restringidos en
+  `restrictPermissions` (`apps/desktop/src/main/index.ts`): solo micrófono (audio, sin cámara) y
+  solo para la propia app; todo lo demás se rechaza. Los webm grabados no traen duración:
+  `readDuration` la calcula para que la barra de progreso funcione.
 - Diseño visual: papel con cuadrícula de puntos, tinta grafito, acento amarillo resaltador
   (`#FFD84D`), tipografía Bricolage Grotesque incluida en la app. Ícono: tarjeta amarilla con
   una «E» grafito.

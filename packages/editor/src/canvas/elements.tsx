@@ -1,12 +1,14 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Pause, Play, Music } from 'lucide-react';
-import type { CanvasElement } from '@eyi/core';
+import { normalizeWebUrl, type CanvasElement } from '@eyi/core';
 import { useApi } from '../api-context';
 import { useCanvasStore } from './canvas-store';
 import { arrowHead, smoothPath, type Point } from './geometry';
 import { shapeDef } from './shapes';
 import {
+  clampOpacity,
   cssColor,
+  fillCss,
   inkOnFill,
   fontCss,
   type MediaProps,
@@ -16,6 +18,9 @@ import {
   type TextProps,
 } from './model';
 import { sanitizeHtml } from './sanitize';
+import { readDuration } from '../player/audio-duration';
+import { pausePlayer } from '../player/player-store';
+import { FINISH_EDITING_EVENT, isInLinkPrompt, openLinkPrompt } from './LinkPrompt';
 
 
 interface ElementViewProps {
@@ -55,13 +60,19 @@ function renderElement(el: CanvasElement, editing: boolean, projectId: string) {
       );
     case 'note': {
       const p = el.properties as NoteProps;
+      const o = clampOpacity(p.fillOpacity);
       return (
         <div
           className="el el--note"
           data-el={el.id}
-          style={{ ...baseStyle(el), background: cssColor(p.fill ?? '#FFE58A') }}
+          style={{
+            ...baseStyle(el),
+            background: fillCss(p.fill ?? '#FFE58A', o),
+            // La sombra se aclara junto con la nota: una nota casi transparente no flota.
+            boxShadow: o < 1 ? `0 1px 2px rgb(0 0 0 / ${0.14 * o}), 0 8px 18px -10px rgb(0 0 0 / ${0.35 * o})` : undefined,
+          }}
         >
-          <RichText el={el} editing={editing} autoHeight="grow" inkFallback={inkOnFill(p.fill ?? '#FFE58A')} padding={28} />
+          <RichText el={el} editing={editing} autoHeight="grow" inkFallback={inkOnFill(p.fill ?? '#FFE58A', o)} padding={28} />
         </div>
       );
     }
@@ -82,12 +93,12 @@ function renderElement(el: CanvasElement, editing: boolean, projectId: string) {
           <div className={`el el--shape el--svgshape el--${p.shape}`} data-el={el.id} style={baseStyle(el)}>
             <svg className="shape__svg" width={el.width} height={el.height} overflow="visible">
               <g transform={`translate(${sw / 2} ${sw / 2})`}>
-                <path d={outline.outline} fill={cssColor(p.fill ?? 'none')} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" strokeDasharray={dash} className="shape__body" />
+                <path d={outline.outline} fill={fillCss(p.fill, p.fillOpacity)} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" strokeDasharray={dash} className="shape__body" />
                 {outline.details && <path d={outline.details} fill="none" stroke={stroke} strokeWidth={sw} strokeLinejoin="round" strokeDasharray={dash} />}
               </g>
             </svg>
             <div className="shape__text" style={{ padding: `${t}% ${rgt}% ${b}% ${l}%` }}>
-              <RichText el={el} editing={editing} inkFallback={inkOnFill(p.fill)} centered />
+              <RichText el={el} editing={editing} inkFallback={inkOnFill(p.fill, p.fillOpacity)} centered />
             </div>
           </div>
         );
@@ -98,13 +109,13 @@ function renderElement(el: CanvasElement, editing: boolean, projectId: string) {
           data-el={el.id}
           style={{
             ...baseStyle(el),
-            background: cssColor(p.fill ?? 'none'),
+            background: fillCss(p.fill, p.fillOpacity),
             borderColor: cssColor(p.stroke),
             borderWidth: p.strokeWidth ?? 2,
             borderStyle: p.dashed ? 'dashed' : 'solid',
           }}
         >
-          <RichText el={el} editing={editing} inkFallback={inkOnFill(p.fill)} centered />
+          <RichText el={el} editing={editing} inkFallback={inkOnFill(p.fill, p.fillOpacity)} centered />
         </div>
       );
     }
@@ -142,6 +153,7 @@ interface RichTextProps {
 
 function RichText({ el, editing, inkFallback, autoHeight, padding = 0, centered }: RichTextProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const api = useApi();
   const p = el.properties as TextProps;
   const html = useMemo(() => sanitizeHtml(p.html ?? ''), [p.html]);
 
@@ -195,6 +207,37 @@ function RichText({ el, editing, inkFallback, autoHeight, padding = 0, centered 
     if (nextHtml !== (p.html ?? '')) store.patchProps([el.id], { html: nextHtml, plainText });
   };
 
+  // El cuadro de links pide terminar la edición cuando el foco se va a otro lado.
+  const finishRef = useRef(finish);
+  finishRef.current = finish;
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const onFinish = () => finishRef.current();
+    node.addEventListener(FINISH_EDITING_EVENT, onFinish);
+    return () => node.removeEventListener(FINISH_EDITING_EVENT, onFinish);
+  }, []);
+
+  /**
+   * Clic en un link: lo abre en el navegador. Mientras se escribe, hace falta Ctrl+clic.
+   * El lienzo captura el puntero al hacer clic (para mover elementos), así que el clic no llega
+   * al link: se mira dónde empezó y dónde terminó el gesto, y si no se movió, se abre.
+   */
+  const onPointerDownCapture = (e: React.PointerEvent) => {
+    const a = (e.target as Element).closest?.('a[href]');
+    if (!a || e.button !== 0) return;
+    if (editing && !(e.ctrlKey || e.metaKey)) return;
+    const url = normalizeWebUrl(a.getAttribute('href'));
+    if (!url) return;
+    const start = { x: e.clientX, y: e.clientY };
+    const onUp = (up: PointerEvent) => {
+      window.removeEventListener('pointerup', onUp, true);
+      if (Math.hypot(up.clientX - start.x, up.clientY - start.y) > 4) return;
+      void api.system.openExternal(url).catch(() => undefined);
+    };
+    window.addEventListener('pointerup', onUp, true);
+  };
+
   return (
     <div
       ref={ref}
@@ -202,9 +245,22 @@ function RichText({ el, editing, inkFallback, autoHeight, padding = 0, centered 
       contentEditable={editing}
       suppressContentEditableWarning
       spellCheck={editing}
-      onBlur={finish}
+      onBlur={(e) => {
+        // Escribir en el cuadro de links no termina la edición.
+        if (!isInLinkPrompt(e.relatedTarget)) finish();
+      }}
+      onPointerDownCapture={onPointerDownCapture}
+      onClick={(e) => {
+        // Que el navegador interno nunca siga el link por su cuenta.
+        if ((e.target as Element).closest?.('a[href]')) e.preventDefault();
+      }}
       onKeyDown={(e) => {
         e.stopPropagation();
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          openLinkPrompt();
+          return;
+        }
         if (e.key === 'Escape') {
           e.preventDefault();
           ref.current?.blur();
@@ -215,6 +271,7 @@ function RichText({ el, editing, inkFallback, autoHeight, padding = 0, centered 
         fontSize: p.fontSize ?? 18,
         fontFamily: fontCss(p.fontFamily),
         textAlign: p.align ?? (centered ? 'center' : 'left'),
+        opacity: p.textOpacity !== undefined ? clampOpacity(p.textOpacity, 0.2) : undefined,
       }}
     />
   );
@@ -320,8 +377,9 @@ function AudioCard({ el, projectId }: { el: CanvasElement; projectId: string }) 
     const audio = audioRef.current;
     if (!audio) return;
     if (audio.paused) {
-      // Solo un audio a la vez.
+      // Solo un audio a la vez (también se pausa el reproductor).
       document.querySelectorAll('audio').forEach((a) => a !== audio && a.pause());
+      pausePlayer();
       void audio.play().catch(() => setFailed(true));
     } else audio.pause();
   };
@@ -345,7 +403,7 @@ function AudioCard({ el, projectId }: { el: CanvasElement; projectId: string }) 
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onLoadedMetadata={(e) => readDuration(e.currentTarget, setDuration)}
         onError={() => setFailed(true)}
       />
       <button

@@ -5,6 +5,7 @@ import type { AssetKind, CanvasDoc } from '../domain/canvas-doc';
 import type { RecentProject, UpdateUserSettings, UserSettings } from '../domain/settings';
 import type { ProjectSnapshot } from '../application/ports';
 import type { ProjectSearchOptions, SearchHit } from '../domain/search';
+import { MEDIA_SCHEME, type PlayerTrack } from '../domain/player';
 
 /**
  * Contrato entre la interfaz (paquete editor) y la plataforma.
@@ -58,6 +59,23 @@ export interface EyiApi {
     get(): Promise<UserSettings>;
     update(patch: UpdateUserSettings): Promise<UserSettings>;
   };
+
+  system: {
+    /** Abre una página web (solo http/https) en el navegador de la computadora. */
+    openExternal(url: string): Promise<void>;
+  };
+
+  /** Reproductor de audios de la computadora (ver domain/player.ts). */
+  player: {
+    list(): Promise<PlayerTrack[]>;
+    /** Abre el selector de archivos y suma los audios elegidos a la lista. */
+    add(): Promise<PlayerTrack[]>;
+    remove(trackId: string): Promise<PlayerTrack[]>;
+    /** Guarda el nuevo orden de la lista. */
+    reorder(trackIds: string[]): Promise<PlayerTrack[]>;
+    /** Dirección para reproducir una pista. */
+    url(trackId: string): string;
+  };
 }
 
 /** Esquema propio con el que Electron sirve los archivos de cada proyecto. */
@@ -85,6 +103,11 @@ export const IPC = {
   assetsList: 'assets:list',
   settingsGet: 'settings:get',
   settingsUpdate: 'settings:update',
+  systemOpenExternal: 'system:openExternal',
+  playerList: 'player:list',
+  playerAdd: 'player:add',
+  playerRemove: 'player:remove',
+  playerReorder: 'player:reorder',
 } as const;
 export type IpcChannel = (typeof IPC)[keyof typeof IPC];
 
@@ -157,6 +180,16 @@ export function createIpcApi(bridge: EyiBridge): EyiApi {
     settings: {
       get: () => call(IPC.settingsGet),
       update: (patch) => call(IPC.settingsUpdate, patch),
+    },
+    system: {
+      openExternal: (url) => call(IPC.systemOpenExternal, url),
+    },
+    player: {
+      list: () => call(IPC.playerList),
+      add: () => call(IPC.playerAdd),
+      remove: (trackId) => call(IPC.playerRemove, trackId),
+      reorder: (trackIds) => call(IPC.playerReorder, trackIds),
+      url: (trackId) => `${MEDIA_SCHEME}://track/${encodeURIComponent(trackId)}`,
     },
   };
 }

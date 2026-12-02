@@ -1,10 +1,13 @@
+import { normalizeWebUrl } from '@eyi/core';
+
 /**
  * Limpia el HTML del texto enriquecido. Solo se conserva el formato que ofrece la
- * app (negrita, cursiva, subrayado, resaltado y saltos de línea). Todo lo demás
- * (scripts, enlaces, estilos, imágenes pegadas) se descarta, aunque el archivo del
- * proyecto haya sido modificado fuera de la aplicación.
+ * app (negrita, cursiva, subrayado, resaltado, saltos de línea y links a páginas web).
+ * Todo lo demás (scripts, estilos, imágenes pegadas, links a otra cosa que no sea una
+ * página web) se descarta, aunque el archivo del proyecto haya sido modificado fuera de
+ * la aplicación.
  */
-const KEEP = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'BR', 'DIV', 'P', 'SPAN', 'MARK']);
+const KEEP = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'BR', 'DIV', 'P', 'SPAN', 'MARK', 'A']);
 const RENAME: Record<string, string> = { STRONG: 'b', EM: 'i', P: 'div' };
 
 function cleanColor(value: string): string | null {
@@ -28,6 +31,16 @@ function cleanNode(node: Node, doc: Document): Node | null {
     // Etiquetas no permitidas: se conserva solo su texto (salvo scripts y estilos).
     if (['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'IMG', 'SVG', 'VIDEO', 'AUDIO'].includes(el.tagName)) return null;
     return children();
+  }
+  if (el.tagName === 'A') {
+    const href = normalizeWebUrl(el.getAttribute('href'));
+    if (!href) return children();
+    const a = doc.createElement('a');
+    a.setAttribute('href', href);
+    // Al pasar el mouse se ve adónde lleva.
+    a.setAttribute('title', `${href}\nClic para abrir en el navegador`);
+    a.appendChild(children());
+    return a;
   }
   const out = doc.createElement(RENAME[el.tagName] ?? el.tagName.toLowerCase());
   if (el.tagName === 'SPAN' || el.tagName === 'MARK') {

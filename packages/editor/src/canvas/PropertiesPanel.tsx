@@ -1,5 +1,8 @@
-import { ArrowDownToLine, ArrowUpToLine, Copy, Group, RotateCcw, RotateCw, Trash2, Settings2, Ungroup } from 'lucide-react';
-import type { CanvasElement } from '@eyi/core';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowDownToLine, ArrowUpToLine, Copy, ExternalLink, Group, RotateCcw, RotateCw, Trash2, Settings2, Ungroup } from 'lucide-react';
+import { normalizeWebUrl, type CanvasElement } from '@eyi/core';
+import { errorMessage, useApi } from '../api-context';
+import { useAppStore } from '../state/app-store';
 import { useCanvasStore } from './canvas-store';
 import {
   FILL_COLORS,
@@ -10,6 +13,7 @@ import {
   NOTE_COLORS,
   PEN_WIDTHS,
   FONTS,
+  clampOpacity,
   cssColor,
   fontCss,
   type ConnectionProps,
@@ -121,6 +125,121 @@ function NumberField({ label, value, onChange }: { label: string; value: number;
   );
 }
 
+/**
+ * Enlace de un elemento a una página web. Se guarda al presionar Enter o al salir del campo;
+ * vacío, lo quita. El link aparece como una etiqueta debajo del elemento.
+ */
+function LinkField({ value, onChange }: { value: string; onChange(v: string | null): void }) {
+  const api = useApi();
+  const notify = useAppStore((st) => st.notify);
+  const [draft, setDraft] = useState(value);
+  const [error, setError] = useState('');
+  useEffect(() => setDraft(value), [value]);
+  const commit = () => {
+    const text = draft.trim();
+    if (!text) {
+      setError('');
+      if (value) onChange(null);
+      return;
+    }
+    const url = normalizeWebUrl(text);
+    if (!url) {
+      setError('No es una dirección web. Ejemplo: ejemplo.com');
+      return;
+    }
+    setError('');
+    setDraft(url);
+    if (url !== value) onChange(url);
+  };
+  return (
+    <div className="link-field">
+      <div className="link-field__row">
+        <input
+          className="input input--sm"
+          value={draft}
+          placeholder="ejemplo.com/pagina"
+          aria-label="Enlace a una página web"
+          aria-invalid={!!error}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setError('');
+          }}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+            if (e.key === 'Escape') {
+              setDraft(value);
+              setError('');
+            }
+          }}
+        />
+        {value && (
+          <button
+            type="button"
+            className="icon-btn icon-btn--sm"
+            title="Abrir en el navegador"
+            aria-label="Abrir enlace en el navegador"
+            onClick={() => api.system.openExternal(value).catch((err) => notify(errorMessage(err), 'error'))}
+          >
+            <ExternalLink size={14} />
+          </button>
+        )}
+      </div>
+      {error && <p className="link-field__error">{error}</p>}
+    </div>
+  );
+}
+
+/**
+ * Control deslizante en porcentaje. Mientras se arrastra se ve el cambio en vivo y todo el
+ * arrastre queda como un solo paso para Deshacer.
+ */
+function PercentSlider({
+  label,
+  value,
+  min,
+  onPreview,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  onPreview(v: number): void;
+}) {
+  const store = useCanvasStore;
+  const inGesture = useRef(false);
+  const end = () => {
+    if (!inGesture.current) return;
+    inGesture.current = false;
+    store.getState().endGesture();
+  };
+  const pct = Math.round(value * 100);
+  return (
+    <label className="pct-slider">
+      <input
+        type="range"
+        min={Math.round(min * 100)}
+        max={100}
+        step={5}
+        value={pct}
+        aria-label={label}
+        aria-valuetext={`${pct} %`}
+        onChange={(e) => {
+          if (!inGesture.current) {
+            inGesture.current = true;
+            store.getState().beginGesture();
+          }
+          onPreview(Number(e.target.value) / 100);
+        }}
+        onPointerUp={end}
+        onKeyUp={end}
+        onBlur={end}
+      />
+      <output className="pct-slider__value">{pct} %</output>
+    </label>
+  );
+}
+
 /** Selector de tipografía: cada opción se muestra con su propia letra. */
 export function FontSelect({ value, onChange, small }: { value: string | undefined; onChange(v: string): void; small?: boolean }) {
   const current = value ?? FONTS[0].id;
@@ -195,6 +314,7 @@ export function PropertiesPanel() {
           <li><kbd>Ctrl G</kbd> agrupar · <kbd>Ctrl Mayús G</kbd> desagrupar</li>
           <li><kbd>Ctrl ]</kbd> subir capa · <kbd>Ctrl [</kbd> bajar capa</li>
           <li><kbd>Mayús 1</kbd> ver todo</li>
+          <li><kbd>Ctrl K</kbd> link (mientras escribes) · <kbd>G</kbd> grabar audio</li>
         </ul>
       </section>
     );
@@ -206,6 +326,26 @@ export function PropertiesPanel() {
   const first = elements[0];
   const props = (first?.properties ?? {}) as Record<string, unknown>;
   const set = (patch: Record<string, unknown>) => s().patchProps(ids, patch);
+  /** Cambio en vivo durante un arrastre (ver PercentSlider). */
+  const preview = (patch: Record<string, unknown>) =>
+    s().updateDuringGesture((doc) => {
+      const elements = { ...doc.elements };
+      for (const id of ids) {
+        const el = elements[id];
+        if (el) elements[id] = { ...el, properties: { ...el.properties, ...patch } };
+      }
+      return { ...doc, elements };
+    });
+  const opacityControls = (fillLabel: string) => (
+    <>
+      <Row label={fillLabel}>
+        <PercentSlider label={fillLabel} value={clampOpacity(props['fillOpacity'])} min={0} onPreview={(v) => preview({ fillOpacity: v })} />
+      </Row>
+      <Row label="Intensidad del texto">
+        <PercentSlider label="Intensidad del texto" value={clampOpacity(props['textOpacity'], 0.2)} min={0.2} onPreview={(v) => preview({ textOpacity: v })} />
+      </Row>
+    </>
+  );
   const title =
     selection.length > 1 ? `${selection.length} elementos seleccionados` : KIND_LABEL[kind ?? 'other'];
 
@@ -239,6 +379,7 @@ export function PropertiesPanel() {
             <Row label="Color de la nota">
               <Swatches label="Color de la nota" colors={NOTE_COLORS} value={(props['fill'] as string) ?? '#FFE58A'} onChange={(v) => set({ fill: v })} />
             </Row>
+            {opacityControls('Opacidad de la nota')}
             {textControls(false)}
           </>
         )}
@@ -259,6 +400,7 @@ export function PropertiesPanel() {
             <Row label="Grosor del borde">
               <Choice label="Grosor del borde" options={[0, 1, 2, 4]} value={(props['strokeWidth'] as number) ?? 2} onChange={(v) => set({ strokeWidth: v })} render={(v) => (v === 0 ? 'Sin' : widthDot(v * 2))} />
             </Row>
+            {opacityControls('Opacidad del relleno')}
             {textControls(true)}
           </>
         )}
@@ -366,8 +508,18 @@ export function PropertiesPanel() {
           </Row>
         )}
 
+        {elements.length === 1 && first && kind !== 'connection' && (
+          <Row label="Enlace">
+            <LinkField
+              key={first.id}
+              value={(props['link'] as string | undefined) ?? ''}
+              onChange={(link) => set({ link: link ?? undefined })}
+            />
+          </Row>
+        )}
+
         {(kind === 'text' || kind === 'note' || kind === 'box') && elements.length === 1 && (
-          <p className="panel__hint">Haz doble clic en el elemento para escribir. Mientras escribes puedes usar negrita, cursiva, subrayado y resaltado.</p>
+          <p className="panel__hint">Haz doble clic en el elemento para escribir. Mientras escribes puedes usar negrita, cursiva, subrayado, resaltado y links (Ctrl+K).</p>
         )}
       </div>
 

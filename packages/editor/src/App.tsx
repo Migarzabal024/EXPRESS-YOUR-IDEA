@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { EyiApi } from '@eyi/core/contract';
 import { themeInfo } from '@eyi/core';
+import { AudioPlayer } from './player/AudioPlayer';
 import { ApiProvider, errorMessage } from './api-context';
 import { resolveTheme, useAppStore } from './state/app-store';
 import { ProjectsScreen } from './screens/ProjectsScreen';
@@ -41,6 +42,7 @@ export function App({ api }: { api: EyiApi }) {
     <ApiProvider api={api}>
       <ThemeSync />
       {settings && (screen === 'projects' ? <ProjectsScreen /> : <WorkspaceScreen />)}
+      {settings && <AudioPlayer />}
       <Toasts />
     </ApiProvider>
   );

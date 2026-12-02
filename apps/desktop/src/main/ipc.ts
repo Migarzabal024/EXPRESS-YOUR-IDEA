@@ -6,6 +6,7 @@ import {
   AppError,
   IPC,
   extensionsFor,
+  normalizeWebUrl,
   resolveThemeId,
   themeInfo,
   serializeError,
@@ -16,6 +17,7 @@ import {
 } from '@eyi/core';
 import type { PathGuard } from './path-guard';
 import type { AssetRoots } from './asset-protocol';
+import type { AudioLibrary } from './audio-library';
 import { logError } from './logger';
 
 type Handler = (event: IpcMainInvokeEvent, ...args: unknown[]) => Promise<unknown> | unknown;
@@ -38,6 +40,7 @@ export function registerIpc(
   service: ProjectService,
   guard: PathGuard,
   roots: AssetRoots,
+  library: AudioLibrary,
   isTrustedSender: (event: IpcMainInvokeEvent) => boolean,
 ): void {
   const handle = (channel: IpcChannel, handler: Handler) => {
@@ -199,5 +202,38 @@ export function registerIpc(
     applyTheme(settings.theme);
     guard.allow(settings.defaultStoragePath);
     return settings;
+  });
+
+  // Hipervínculos: solo páginas web (http/https), validadas otra vez aquí.
+  handle(IPC.systemOpenExternal, async (_e, url) => {
+    const safe = normalizeWebUrl(z.string().max(4096).parse(url));
+    if (!safe) throw new AppError('VALIDATION', 'Ese enlace no es una página web válida.');
+    await shell.openExternal(safe);
+  });
+
+  // Reproductor de audios de la computadora.
+  handle(IPC.playerList, () => library.list());
+
+  handle(IPC.playerAdd, async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const options: Electron.OpenDialogOptions = {
+      title: 'Agregar audios al reproductor',
+      buttonLabel: 'Agregar',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Audios', extensions: extensionsFor('audio') }],
+    };
+    const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+    if (!result.canceled) await library.add(result.filePaths);
+    return library.list();
+  });
+
+  handle(IPC.playerRemove, async (_e, id) => {
+    await library.remove(z.string().min(1).max(100).parse(id));
+    return library.list();
+  });
+
+  handle(IPC.playerReorder, async (_e, ids) => {
+    await library.reorder(z.array(z.string().min(1).max(100)).max(5000).parse(ids));
+    return library.list();
   });
 }

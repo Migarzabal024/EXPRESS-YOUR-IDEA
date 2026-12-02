@@ -32,6 +32,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { ProjectDialog } from '../components/ProjectDialog';
 import { ThemeMenu } from '../components/ThemeMenu';
+import { PlayerButton } from '../player/AudioPlayer';
 import { HelpDialog } from '../components/HelpDialog';
 import { ProjectSearchPanel } from '../components/ProjectSearchPanel';
 import { Canvas } from '../canvas/Canvas';
@@ -42,6 +43,7 @@ import { ToolOptions } from '../canvas/ToolOptions';
 import { AssetsPanel } from '../canvas/AssetsPanel';
 import { LayersPanel } from '../canvas/LayersPanel';
 import { pickAndPlace } from '../canvas/media';
+import { RecordButton } from '../canvas/Recorder';
 import type { ToolId } from '../canvas/model';
 
 /** Herramientas del lienzo. Imagen y audio abren el selector de archivos. */
@@ -180,6 +182,7 @@ export function WorkspaceScreen() {
               <Icon size={18} />
             </button>
           ))}
+          <RecordButton />
         </div>
 
         <div className="ws__top-right">
@@ -219,6 +222,7 @@ export function WorkspaceScreen() {
           <button className="icon-btn" onClick={() => setHelpOpen(true)} aria-label="Ayuda" title="Ayuda">
             <CircleHelp size={18} />
           </button>
+          <PlayerButton />
           <ThemeMenu />
         </div>
       </header>
