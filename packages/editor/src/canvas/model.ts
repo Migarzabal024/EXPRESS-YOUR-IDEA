@@ -43,15 +43,21 @@ export interface TextProps {
   /** Id de la tipografía (ver FONTS). */
   fontFamily?: string;
   align?: 'left' | 'center' | 'right';
+  /** Intensidad del texto, de 0.2 a 1 (1 = normal). */
+  textOpacity?: number;
 }
 
 export interface NoteProps extends TextProps {
   fill?: string;
+  /** Opacidad del fondo, de 0 a 1 (1 = opaco). Con menos, se ve lo que hay debajo. */
+  fillOpacity?: number;
 }
 
 export interface ShapeProps extends TextProps {
   shape: ShapeKind;
   fill?: string;
+  /** Opacidad del relleno, de 0 a 1. */
+  fillOpacity?: number;
   stroke?: ColorValue;
   strokeWidth?: number;
   /** Solo flechas libres: extremos en coordenadas internas (vw × vh). */
@@ -164,10 +170,27 @@ const NOTE_SET = new Set(NOTE_COLORS.map((c) => c.value.toUpperCase()));
  * (`--note-mix`): en los temas oscuros se ven un poco más apagados y teñidos del tema, sin cambiar
  * lo que se guarda en el proyecto.
  */
-/** Tinta para el texto sobre un relleno: sobre el blanco (la hoja del tema) va la tinta del tema. */
-export function inkOnFill(fill: ColorValue | undefined): string {
-  if (!fill || fill === 'none') return 'var(--ink)';
+/**
+ * Tinta para el texto sobre un relleno: sobre el blanco (la hoja del tema) va la tinta del tema.
+ * Con un relleno muy transparente se ve sobre todo el fondo del lienzo, así que también.
+ */
+export function inkOnFill(fill: ColorValue | undefined, opacity?: unknown): string {
+  if (!fill || fill === 'none' || clampOpacity(opacity) < 0.6) return 'var(--ink)';
   return fill.toUpperCase() === '#FFFFFF' ? 'var(--ink)' : 'var(--note-ink)';
+}
+
+/** Opacidad válida (entre min y 1); sin valor, 1. */
+export function clampOpacity(value: unknown, min = 0): number {
+  const v = typeof value === 'number' && Number.isFinite(value) ? value : 1;
+  return Math.min(1, Math.max(min, v));
+}
+
+/** Color de relleno con su opacidad: con menos de 100 % deja ver lo que hay debajo. */
+export function fillCss(fill: ColorValue | undefined, opacity: unknown): string {
+  const color = cssColor(fill ?? 'none');
+  const o = clampOpacity(opacity);
+  if (color === 'transparent' || o >= 1) return color;
+  return `color-mix(in srgb, ${color} ${Math.round(o * 100)}%, transparent)`;
 }
 
 export function cssColor(value: ColorValue | undefined, fallback = 'var(--ink)'): string {

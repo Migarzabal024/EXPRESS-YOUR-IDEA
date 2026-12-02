@@ -5,6 +5,8 @@ export * from './domain/canvas';
 export * from './domain/canvas-doc';
 export * from './domain/settings';
 export * from './domain/themes';
+export * from './domain/links';
+export * from './domain/player';
 export * from './domain/manifest';
 export * from './application/ports';
 export * from './application/project-service';

@@ -176,6 +176,7 @@ Dentro del proyecto, elige una herramienta en la barra de arriba (o presiona su 
 | Resaltador | M | Marcas de color transparente encima de cualquier cosa |
 | Imagen | I | Elegir imágenes de tu computadora |
 | Audio | U | Elegir audios y reproducirlos con el botón ▶ |
+| Grabar audio | G | Grabar con el micrófono; la grabación queda en el lienzo |
 
 También puedes **arrastrar** imágenes y audios desde una carpeta al lienzo, o **pegarlos** con
 **Ctrl + V**.
@@ -222,7 +223,7 @@ botón **?** muestra una ayuda rápida.
 |---|---|---|
 | 1. Fundamentos | Monorepo, Electron seguro, SQLite con migraciones, gestión de proyectos y espacios, búsqueda de proyectos (exacta y por color), buscador interno por proyecto, temas de color, ayuda, instalador de Windows | ✅ Terminada |
 | 2. Lienzo | Lienzo infinito con zoom y desplazamiento, selección, mover y redimensionar, textos y notas con formato (negrita, cursiva, subrayado, resaltado), rectángulos y círculos con texto, deshacer/rehacer, guardado automático | ✅ Terminada |
-| 3. Contenido visual | ✅ Imágenes, audio con reproductor, dibujo libre, resaltador, flechas que relacionan elementos, figuras para diagramas, tipografías, rotación, colores, panel de recursos. Pendiente: guías inteligentes | En curso |
+| 3. Contenido visual | ✅ Imágenes, audio con reproductor, dibujo libre, resaltador, flechas que relacionan elementos, figuras para diagramas, tipografías, rotación, colores, opacidad, links, grabador y reproductor de audio, panel de recursos. Pendiente: guías inteligentes | En curso |
 | 4. Organización | ✅ Panel de capas, grupos y subgrupos, ocultar y bloquear, panel de propiedades. Pendiente: páginas, marcos y contenedores | En curso |
 | 5. Persistencia, audio y exportación | Guardado automático, copias de respaldo, audio, exportar a PDF e imagen, formato portable `.eyi` | Planificada |
 | 6. Versión web | La misma app en el navegador, para que otras personas la usen o la descarguen | Planificada |
@@ -290,6 +291,9 @@ Un lienzo sin límites donde cada herramienta de la barra superior funciona:
 | **Resaltador** (M) | Marcas transparentes encima de cualquier cosa |
 | **Imagen** (I) | Insertar imágenes (también arrastrando desde una carpeta o pegando con Ctrl+V) |
 | **Audio** (U) | Insertar audios y **reproducirlos** dentro del lienzo, con barra para adelantar |
+| **Grabar audio** (G) | Grabar con el **micrófono** (pausar, descartar o guardar); la grabación queda en el lienzo |
+| **Links** (Ctrl+K) | **Hipervínculos a páginas web** en textos, notas y figuras, y un **enlace** por objeto que se abre con un clic |
+| **Opacidad** | Notas y figuras **transparentes** para ponerlas sobre otros contenidos, e **intensidad del texto** |
 
 Además: colores y estilo en el panel de propiedades, traer al frente o enviar atrás, duplicar,
 copiar y pegar, deshacer y rehacer (Ctrl+Z / Ctrl+Y), zoom con Ctrl + rueda y «ver todo», y
@@ -333,6 +337,16 @@ Cuatro sectores, como define el MVP: **barra lateral** (buscador, espacios, tipo
 recursos), **barra superior** (herramientas, deshacer/rehacer, zoom, estado de guardado),
 **lienzo central** y **panel de propiedades** de lo seleccionado.
 
+### Reproductor, grabador y notas transparentes
+
+Botón de los **auriculares**: reproductor de audios de la computadora (música, grabaciones,
+podcasts…) con lista, aleatorio, repetir y volumen; sigue sonando al cambiar de proyecto. El
+**micrófono** de la barra graba y deja el audio en el lienzo.
+
+| Reproductor | Grabando | Nota transparente con link |
+|---|---|---|
+| ![Reproductor con lista de audios](docs/images/27-reproductor.png) | ![Barra de grabación](docs/images/28-grabador.png) | ![Nota semitransparente sobre un texto, con un link](docs/images/26-nota-transparente.png) |
+
 ### Temas de color
 
 Botón de la **paleta** con 11 temas: Papel, Noche, Pizarrón, Plano, Celeste, Violeta, Vino y
@@ -369,7 +383,7 @@ npm run dev        # abre la app en modo desarrollo
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Abre la aplicación con recarga en caliente (la primera vez descarga Electron, unos 100 MB) |
-| `npm test` | Ejecuta las pruebas (93 pruebas: proyectos, base de datos, lienzo, capas y grupos, rotación, temas, recursos, búsqueda, filtros, geometría, errores) |
+| `npm test` | Ejecuta las pruebas (104 pruebas: proyectos, base de datos, lienzo, capas y grupos, rotación, temas, links, reproductor, opacidad, recursos, búsqueda, filtros, geometría, errores) |
 | `npm run typecheck` | Verifica los tipos de TypeScript en todo el monorepo |
 | `npm run build` | Compila la aplicación |
 | `npm run dist:win` | Genera el instalador de Windows en `apps/desktop/release/` |

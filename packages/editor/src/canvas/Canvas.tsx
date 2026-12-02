@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bold, Highlighter, Italic, RemoveFormatting, Underline } from 'lucide-react';
-import type { CanvasElement, Connection } from '@eyi/core';
+import { Bold, Highlighter, Italic, Link2, RemoveFormatting, Underline } from 'lucide-react';
+import { linkLabel, normalizeWebUrl, type CanvasElement, type Connection } from '@eyi/core';
 import { errorMessage, useApi } from '../api-context';
 import { useAppStore } from '../state/app-store';
 import { makeElement, maxZ, useCanvasStore } from './canvas-store';
@@ -32,6 +32,8 @@ import { importFiles, pickAndPlace } from './media';
 import { cssColor, isTextual, type ConnectionProps, type ShapeKind, type ShapeProps, type ToolId } from './model';
 import { shapeDef } from './shapes';
 import { escapeHtml } from './sanitize';
+import { LinkPrompt, openLinkPrompt } from './LinkPrompt';
+import { RecorderBar, startRecording } from './Recorder';
 import { drillDown, isGroup, isHidden, isLocked, rotateIds, selectableFor, withDescendants } from './layers';
 import type { Doc } from './model';
 
@@ -623,6 +625,11 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
         })();
         return;
       }
+      if (key === 'g' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        void startRecording().then((problem) => problem && notify(problem, 'error'));
+        return;
+      }
       const t = TOOL_KEYS[key];
       if (t && !e.altKey) s.setTool(t);
     };
@@ -796,9 +803,17 @@ export function Canvas({ pagesMode }: { pagesMode: boolean }) {
           </div>
         )}
         {preview?.kind === 'marquee' && <Marquee g={preview} view={view} />}
+        {!preview &&
+          visible.map((el) => {
+            const link = (el.properties as { link?: unknown }).link;
+            const url = typeof link === 'string' ? normalizeWebUrl(link) : null;
+            return url ? <LinkChip key={el.id} url={url} bounds={elementBounds(el)} view={view} /> : null;
+          })}
       </div>
 
       {editingEl && <FormatBar rect={elementRect(editingEl)} view={view} />}
+      <LinkPrompt />
+      <RecorderBar />
 
       {loaded && visible.length === 0 && !preview && (
         <div className="canvas__hint" aria-hidden>
@@ -976,6 +991,26 @@ function angleBadgePos(bounds: Rect, view: ViewT): React.CSSProperties {
   return { left: p.x, top: p.y + 14 };
 }
 
+/** Etiqueta con el link de un elemento, debajo de él. Un clic lo abre en el navegador. */
+function LinkChip({ url, bounds, view }: { url: string; bounds: Rect; view: ViewT }) {
+  const api = useApi();
+  const notify = useAppStore((st) => st.notify);
+  const p = worldToScreen({ x: bounds.x, y: bounds.y + bounds.h }, view);
+  return (
+    <button
+      type="button"
+      className="link-chip"
+      style={{ left: p.x, top: p.y + 6 }}
+      title={`${url}\nClic para abrir en el navegador`}
+      onPointerDown={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+      onClick={() => api.system.openExternal(url).catch((err) => notify(errorMessage(err), 'error'))}
+    >
+      <Link2 size={12} aria-hidden /> {linkLabel(url)}
+    </button>
+  );
+}
+
 function Marquee({ g, view }: { g: Extract<Gesture, { kind: 'marquee' }>; view: { x: number; y: number; zoom: number } }) {
   return <div className="marquee" style={screenRect(rectFromPoints(g.start, g.current), view)} />;
 }
@@ -998,6 +1033,7 @@ function FormatBar({ rect, view }: { rect: Rect; view: { x: number; y: number; z
     { label: 'Cursiva (Ctrl+I)', icon: Italic, run: () => exec('italic') },
     { label: 'Subrayado (Ctrl+U)', icon: Underline, run: () => exec('underline') },
     { label: 'Resaltar', icon: Highlighter, run: toggleHighlight },
+    { label: 'Link a una página web (Ctrl+K)', icon: Link2, run: openLinkPrompt },
     { label: 'Quitar formato', icon: RemoveFormatting, run: () => exec('removeFormat') },
   ];
   return (

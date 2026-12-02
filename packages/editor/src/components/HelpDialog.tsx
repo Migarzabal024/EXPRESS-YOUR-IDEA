@@ -56,6 +56,15 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose(): void }
           </p>
         </section>
         <section>
+          <h3 className="help__title">Audio y links</h3>
+          <p>
+            Los <strong>auriculares</strong> abren un reproductor para escuchar audios de tu computadora
+            mientras trabajas. El <strong>micrófono</strong> de la barra (tecla <kbd>G</kbd>) graba y deja
+            la grabación en el lienzo. Para poner un link en un texto, selecciónalo y presiona{' '}
+            <kbd>Ctrl</kbd> + <kbd>K</kbd>; un clic sobre el link lo abre en el navegador.
+          </p>
+        </section>
+        <section>
           <h3 className="help__title">Temas de color</h3>
           <p>
             El botón de la <strong>paleta</strong>, arriba a la derecha, cambia el aspecto de la app:

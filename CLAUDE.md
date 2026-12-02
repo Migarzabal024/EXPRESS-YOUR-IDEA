@@ -13,6 +13,7 @@ alcance en `docs/MVP-0.1.md`.
 - `packages/storage-sqlite` implementa los puertos de `core` con better-sqlite3 + Drizzle.
 - `apps/desktop`: proceso principal, preload (solo `invoke` sobre la lista blanca `IPC` de
   `packages/core/src/api/contract.ts`) y empaquetado.
+- Links: solo páginas web, siempre validadas con `normalizeWebUrl` (core) antes de guardar o abrir.
 - Canal IPC nuevo: agregarlo a `IPC` y a `createIpcApi` en `contract.ts`, y registrarlo en
   `apps/desktop/src/main/ipc.ts` validando entradas con Zod y rutas con `guard.assert()`.
 

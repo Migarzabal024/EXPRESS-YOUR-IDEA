@@ -57,6 +57,7 @@ Cada espacio de trabajo tiene un lienzo sin límites. En la barra de arriba est�
 | Resaltador | M | Marca con color transparente encima de cualquier cosa. |
 | Imagen | I | Elige imágenes de tu computadora (PNG, JPG, GIF, WEBP, BMP). |
 | Audio | U | Elige audios (MP3, WAV, OGG, M4A, AAC, FLAC) y reprodúcelos con el botón ▶. |
+| Grabar audio | G | El botón del **micrófono** empieza a grabar. Arriba aparece una barra con el tiempo: puedes **pausar**, **descartar** o **Terminar y guardar**. La grabación queda en el lienzo como un audio más. |
 
 - **Formato de texto:** mientras escribes aparece una barra con negrita, cursiva, subrayado y
   resaltado (también **Ctrl + B**, **Ctrl + I**, **Ctrl + U**).
@@ -67,6 +68,13 @@ Cada espacio de trabajo tiene un lienzo sin límites. En la barra de arriba est�
 - **Girar:** selecciona un objeto (una imagen, una figura, un texto o un grupo) y arrastra la
   **manija redonda** que aparece arriba. Con **Mayús** gira de a 15°. En el panel derecho, en
   **Giro**, puedes escribir los grados, girar de a 90° o **Enderezar**.
+- **Notas transparentes:** selecciona una nota (o una figura con relleno) y baja la **Opacidad**
+  en el panel derecho para ver lo que hay debajo, por ejemplo un texto o una imagen. Con
+  **Intensidad del texto** aclaras u oscureces lo que está escrito en ella.
+- **Links a páginas web:** mientras escribes, selecciona unas palabras y presiona **Ctrl + K** (o el
+  botón del eslabón de la barra de formato), escribe la dirección y presiona Enter. Un clic sobre el
+  link lo abre en tu navegador (mientras escribes, Ctrl + clic). También puedes poner un **Enlace** a
+  cualquier objeto desde el panel derecho: aparece una etiqueta debajo que lo abre con un clic.
 - **Copiar y pegar:** selecciona uno o varios objetos (o un grupo) y presiona **Ctrl + C** y luego
   **Ctrl + V**: aparece una copia un poco corrida. Si copias dos figuras unidas por una flecha, la
   flecha también se copia. **Ctrl + D** duplica en un solo paso.
@@ -99,6 +107,19 @@ lista queda adelante. El panel **Capas** está a la izquierda.
 - **Ocultar** (ojo) o **bloquear** (candado): lo oculto no se ve; lo bloqueado se ve pero no se
   puede mover ni seleccionar en el lienzo (útil para fondos). Ocultar o bloquear un grupo afecta a
   todo su contenido.
+
+## Reproductor de audio
+
+El botón de los **auriculares** (arriba a la derecha) abre un reproductor para escuchar audios de tu
+computadora mientras trabajas: música, grabaciones, podcasts… (MP3, WAV, OGG, M4A, AAC, FLAC).
+
+- **Agregar audios** elige uno o varios archivos. No se copian ni se mueven: la lista solo recuerda
+  dónde están. Si después mueves o borras uno, aparece tachado como «no está».
+- Botones para anterior, reproducir/pausar y siguiente, **aleatorio**, **repetir** (la lista, un
+  audio o nada), barra para adelantar y volumen. También funcionan las teclas multimedia del teclado.
+- La flecha hacia abajo lo **minimiza**: queda una barra chica abajo a la derecha y la música sigue
+  sonando, aunque cambies de espacio o de proyecto.
+- Al grabar con el micrófono o reproducir un audio del lienzo, el reproductor se pausa solo.
 
 ## Temas de color
 

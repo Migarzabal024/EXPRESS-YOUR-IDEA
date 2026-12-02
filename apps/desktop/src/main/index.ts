@@ -1,18 +1,19 @@
 import { join } from 'node:path';
 import { mkdir } from 'node:fs/promises';
-import { app, BrowserWindow, dialog, shell, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, session, shell, type IpcMainInvokeEvent } from 'electron';
 import { ProjectService } from '@eyi/core';
 import { NodeFileSystem, SqliteAppRegistry, SqliteProjectRepository } from '@eyi/storage-sqlite';
 import { applyTheme, registerIpc } from './ipc';
 import { PathGuard } from './path-guard';
 import { AssetRoots, handleAssetProtocol, registerAssetScheme } from './asset-protocol';
+import { AudioLibrary, handleMediaProtocol } from './audio-library';
 import { logError, logFilePath } from './logger';
-import { friendlyMessage } from '@eyi/core';
+import { friendlyMessage, normalizeWebUrl } from '@eyi/core';
 
 const isDev = !app.isPackaged && Boolean(process.env['ELECTRON_RENDERER_URL']);
 let registry: SqliteAppRegistry | null = null;
 
-// El esquema de recursos debe declararse antes de que la app esté lista.
+// Los esquemas de recursos y del reproductor deben declararse antes de que la app esté lista.
 registerAssetScheme();
 
 function isTrustedUrl(url: string): boolean {
@@ -57,7 +58,8 @@ function createWindow(): BrowserWindow {
 
   // Nada de navegar fuera de la app ni abrir ventanas nuevas: los enlaces externos van al navegador.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://')) void shell.openExternal(url);
+    const safe = normalizeWebUrl(url);
+    if (safe) void shell.openExternal(safe);
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (event, url) => {
@@ -70,6 +72,27 @@ function createWindow(): BrowserWindow {
     void win.loadFile(join(__dirname, '../renderer/index.html'));
   }
   return win;
+}
+
+/**
+ * Permisos del navegador interno: solo el micrófono (para el grabador) y solo para la propia app.
+ * Cámara, ubicación, notificaciones y todo lo demás se rechaza.
+ */
+function restrictPermissions(): void {
+  const ses = session.defaultSession;
+  ses.setPermissionRequestHandler((_wc, permission, callback, details) => {
+    const origin = 'requestingUrl' in details ? details.requestingUrl : '';
+    if (permission === 'media' && isTrustedUrl(origin)) {
+      const types = 'mediaTypes' in details ? (details.mediaTypes ?? []) : [];
+      callback(types.length > 0 && types.every((t) => t === 'audio'));
+      return;
+    }
+    callback(permission === 'clipboard-sanitized-write' && isTrustedUrl(origin));
+  });
+  ses.setPermissionCheckHandler((_wc, permission, origin) => {
+    if (permission === 'media' || permission === 'clipboard-sanitized-write') return isTrustedUrl(origin);
+    return false;
+  });
 }
 
 async function bootstrap(): Promise<void> {
@@ -96,7 +119,11 @@ async function bootstrap(): Promise<void> {
 
   const roots = new AssetRoots();
   handleAssetProtocol(roots);
-  registerIpc(service, guard, roots, isTrustedSender);
+  const library = new AudioLibrary(join(app.getPath('userData'), 'reproductor.json'));
+  await library.load();
+  handleMediaProtocol(library);
+  restrictPermissions();
+  registerIpc(service, guard, roots, library, isTrustedSender);
   createWindow();
 }
 

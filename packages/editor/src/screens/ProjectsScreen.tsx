@@ -6,6 +6,7 @@ import { useAppStore } from '../state/app-store';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ProjectDialog } from '../components/ProjectDialog';
 import { ThemeMenu } from '../components/ThemeMenu';
+import { PlayerButton } from '../player/AudioPlayer';
 import { HelpDialog } from '../components/HelpDialog';
 import { ProjectFilterBar } from '../components/ProjectFilterBar';
 import { parseQuery, type ParsedQuery } from '@eyi/core';
@@ -138,6 +139,7 @@ export function ProjectsScreen() {
           <button className="icon-btn" onClick={() => setHelpOpen(true)} aria-label="Ayuda" title="Ayuda">
             <CircleHelp size={18} />
           </button>
+          <PlayerButton />
           <ThemeMenu />
         </div>
       </header>
